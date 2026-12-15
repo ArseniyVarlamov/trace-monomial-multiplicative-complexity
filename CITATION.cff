@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "Multiplicative Complexity Lower Bounds for Single Trace Monomials via Right-Ideal Ore Iteration"
+message: "If you use this paper or Lean 4 formalization, please cite it as below."
+type: software
+authors:
+  - given-names: Arseniy
+    family-names: Varlamov
+    email: arceniyvarlamov@gmail.com
+    affiliation: Central University
+version: 1.0.0
+date-released: 2026-12-15
+license: MIT
+repository-code: "https://github.com/ArseniyVarlamov/trace-monomial-multiplicative-complexity"
+keywords:
+  - multiplicative complexity
+  - Boolean circuits
+  - directional affine dispersers
+  - skew polynomials
+  - Ore iteration
+  - finite fields
+  - Lean 4
+abstract: >-
+  Machine-checked Lean 4 formalization and full preprint proving unconditional
+  multiplicative complexity lower bounds for explicit single trace monomials
+  Tr(x^(2^d - 1)), including a degree-3 sharpness barrier, minimal constant
+  degree 4 yielding 11n/10 - 4.6, right-ideal Ore iteration yielding
+  3n/2 - O(n^(3/4)) on primes and (3/2 - 1/M)n at constant degree for all
+  integers n, and zero-penalty depth-D sink-gate bounds surpassing 3n/2.

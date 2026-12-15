@@ -1,0 +1,962 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\codim}{\operatorname{codim}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\perm}{\operatorname{perm}}
+\newcommand{\spf}{\operatorname{spf}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\CM}{C_{\wedge}}
+
+\title{Multiplicative Complexity Lower Bounds for Single Trace Monomials via Right-Ideal Ore Iteration}
+\author{Arseniy Varlamov\\
+Central University\\
+\texttt{arceniyvarlamov@gmail.com}}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+The multiplicative complexity $\CM(f)$ of a Boolean function $f : \F_2^n \to \F_2$ is the minimum number of binary $\mathrm{AND}$ gates in a circuit over the basis $\{\wedge, \oplus, 1\}$ computing $f$. For nearly four decades after the degree bound $\CM(f) \ge \deg(f) - 1$ of Schnorr, no explicit single-output Boolean function was known to require more than $n - 1$ $\mathrm{AND}$ gates. In December 2026, Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin, and Smal proved $\CM(f_n) \ge \frac{3}{2}n - O(\log n)$ by reducing arbitrary-depth circuits to directional affine dispersers and instantiating the framework with the polynomial-time dispersers of Li and Zhong, which have algebraic degree $\Omega(n / \log n)$.
+
+In this paper, we study the multiplicative complexity of the simplest possible algebraic targets: single trace monomials $\Tr_{\F_{2^n}/\F_2}(x^{2^d - 1})$. We establish four main results, all formally verified in Lean~4 with zero axioms beyond the standard foundations.
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+    \item \textbf{Degree-$3$ sharpness and minimal constant degree $4$.} No Boolean function of algebraic degree at most $3$ is a $k$-directional affine disperser for any $k \le \lfloor (n+1)/2 \rfloor$, which caps the directional-disperser lower bound at $n - 1$ on all cubics. Matching this barrier, we prove unconditionally that the single degree-$4$ monomial $\Tr_{\F_{2^n}/\F_2}(x^{15})$ is $(\lfloor (2n+18)/5 \rfloor + 1)$-directional affine-resistant for every odd $n \ge 33$, yielding $\CM(\Tr(x^{15})) \ge \frac{11}{10}n - 4.6$ (and $\CM \ge n$ for all odd $n \ge 33$, extended by one-bit padding to all integers $n \ge 33$).
+    \item \textbf{Right-ideal Ore iteration and an $O(n^{3/4})$ single-monomial disperser.} Using noncommutative skew polynomial arithmetic in the Frobenius ring $\F_{2^n}[\tau]$, Dirichlet pigeonhole on $\Z/n\Z$, a greedy sliding-window basis selection, and the characteristic-$2$ identity $\perm = \det$, we prove a general directional degree-resistance theorem for $\Tr_{\F_{2^n}/\F_2}(x^{2^{r+1}-1})$. For every prime $n \ge 1024$ and $r = \lfloor \sqrt{n} \rfloor$, this yields a single trace monomial with disperser dimension $k_n \le 2\sqrt{2}\,n^{3/4} + O(\sqrt{n})$ (improving on Ben-Sasson and Kopparty's $O(n^{4/5})$ subspace-polynomial bound without external extractors) and arbitrary-depth lower bound $\CM(f_n) \ge \frac{3}{2}n - 2\sqrt{2}\,n^{3/4} - O(\sqrt{n})$.
+    \item \textbf{Constant-degree single monomials approaching $\frac{3}{2}n$ for all integers $n$.} For every integer $M \ge 1$ and explicit constant algebraic degree $d(M) = 4M^2 + 10M + 11$, padding from $n' \equiv 1 \pmod{(2M+2)!}$ gives a single trace monomial family for every integer $n \ge C_0(M)$ satisfying $\CM(f_{n,M}) \ge (\frac{3}{2} - \frac{1}{M})n - C_0(M)$.
+    \item \textbf{Sink-gate lower bounds surpassing $\frac{3}{2}n$.} For circuits whose top $q$ $\mathrm{AND}$ gates do not feed into other $\mathrm{AND}$ gates, directional affine resistance yields $\CM \ge \frac{4}{3}n + q - k$ at arbitrary depth, while $(k, 2^{D-1})$-directional degree resistance yields the zero-penalty bound $\CM \ge \frac{3}{2}n + q - k$ for multiplicative depth at most $D$. On prime $n \ge 1024$, our single monomial strictly surpasses $\frac{3}{2}n$ whenever $q > k_n$ up to depth $D \approx \frac{1}{2}\log_2 n$.
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction}
+
+The multiplicative complexity $\CM(f)$ of a Boolean function $f : \F_2^n \to \F_2$ is the minimum number of binary $\mathrm{AND}$ gates in a circuit over the basis $\{\wedge, \oplus, 1\}$ that computes $f$, where $\mathrm{XOR}$ gates and constants are free. Besides being a fundamental measure in Boolean circuit complexity \cite{MirwaldSchnorr92,Schnorr88,BoyarPeraltaPochuev00}, multiplicative complexity directly governs the online communication and latency costs of secure multi-party computation, homomorphic encryption, and zero-knowledge protocols \cite{BoyarFindPeralta13,BrandaoCalikTuranPeralta19}.
+
+By a counting argument \cite{BoyarPeraltaPochuev00}, almost all $n$-variable Boolean functions satisfy $\CM(f) = \Theta(2^{n/2})$. Proving explicit lower bounds has been much harder. For nearly four decades, the best lower bound known for any explicit single-output Boolean function was
+\[
+\CM(f) \ge \deg(f) - 1,
+\]
+due to Schnorr \cite{Schnorr88}, which reaches $n - 1$ for the $n$-variable conjunction $x_1 \wedge \dots \wedge x_n$ and never exceeds $n - 1$. In contrast, over the full binary basis $B_2$, explicit gate-elimination lower bounds have reached $3.1n - o(n)$ \cite{FindGolovnevHirschKulikov16,LiYang22}.
+
+In December 2026, Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin, and Smal \cite{BraulovCKLLMS26} broke the $n - 1$ barrier by connecting multiplicative complexity to directional affine dispersers, a pseudorandom primitive introduced by Gryaznov, Pudl\'ak, and Talebanfard \cite{GryaznovPudlakTalebanfard22} and constructed explicitly for sublinear and logarithmic dimension by Li and Zhong \cite{LiZhong24}. Specifically, Braulov et al.\ showed that every $k$-directional affine disperser $f : \F_2^n \to \F_2$ satisfies
+\begin{equation}\label{eq:3n2-bound}
+\CM(f) \ge \frac{3}{2}n - k.
+\end{equation}
+Instantiating \eqref{eq:3n2-bound} with Li and Zhong's $O(\log n)$-dimensional directional affine disperser yields $\CM(f_n) \ge \frac{3}{2}n - O(\log n)$ for a polynomial-time computable function family. That disperser construction relies on multi-stage extractor machinery and produces functions of algebraic degree $\Omega(n / \log n)$.
+
+\subsection{Motivation and Main Results}
+
+This paper asks two natural questions motivated by \cite{BraulovCKLLMS26}. First, how small can the algebraic degree and syntactic description of an explicit function be while still surpassing $n - 1$, or even approaching $\frac{3}{2}n$ arbitrarily closely? Second, can stronger algebraic properties of directional derivatives, beyond mere nonconstancy, push circuit lower bounds past the $\frac{3}{2}n$ ceiling of \eqref{eq:3n2-bound}?
+
+We answer both questions using a single elementary family of functions: trace monomials of the form
+\[
+f_{n,d}(x) = \Tr_{\F_{2^n}/\F_2}\bigl(x^{2^d - 1}\bigr) = \sum_{i=0}^{n-1} \bigl(x^{2^d - 1}\bigr)^{2^i},
+\]
+whose algebraic degree over $\F_2$ is at most $d$ (and equals $d$ for $d \le n$). We establish five main theorems.
+
+\begin{theorem}[Degree-$3$ sharpness wall, Section~\ref{sec:deg3-wall}]\label{thm:intro-deg3}
+Let $f : \F_2^n \to \F_2$ ($n \ge 1$) have algebraic degree at most $3$. Then for every nonzero $h \in \F_2^n$, there exists an affine subspace $a + W \subseteq \F_2^n$ with $h \in W$ and $\dim W \ge \lfloor (n+1)/2 \rfloor$ on which $D_h f(x) = f(x+h) + f(x)$ is constant. In particular, $f$ is not a $k$-directional affine disperser for any $k \le \lfloor (n+1)/2 \rfloor$, and \eqref{eq:3n2-bound} can never prove $\CM(f) \ge n$ for any degree-$\le 3$ function.
+\end{theorem}
+
+Theorem~\ref{thm:intro-deg3} shows that algebraic degree $4$ is strictly minimal for the directional affine disperser approach. Our second result meets this minimum with a single quartic monomial.
+
+\begin{theorem}[Minimal constant degree $4$, Section~\ref{sec:quartic}]\label{thm:intro-quartic}
+For every odd integer $n \ge 33$, the single degree-$4$ trace monomial $f_n(x) = \Tr_{\F_{2^n}/\F_2}(x^{15})$ is $(\lfloor (2n+18)/5 \rfloor + 1)$-directional affine-resistant. Consequently, every arbitrary-depth $\{\wedge, \oplus, 1\}$-circuit of multiplicative size $s$ computing $f_n$ satisfies
+\[
+11n \le 10s + 46 \qquad \text{and} \qquad s \ge n.
+\]
+Moreover, if the top $q$ $\mathrm{AND}$ gates of the circuit are sink gates (feeding only into the output $\mathrm{XOR}$), then
+\[
+14n + 15q \le 15s + 69.
+\]
+By padding one unused input coordinate for even $n$, there is an explicit degree-$4$ single-monomial family on $\F_2^n$ for every integer $n \ge 33$ satisfying $11n \le 10s + 57$ (and $s \ge n$ for all odd $n \ge 33$ and all even $n \ge 48$).
+\end{theorem}
+
+To move beyond $\frac{11}{10}n$ toward $\frac{3}{2}n$ using a single trace monomial, we develop a noncommutative right-ideal Ore iteration technique in the Frobenius skew polynomial ring $K[\tau]$ (Section~\ref{sec:ore}), paired with a greedy sliding-window basis selection and the characteristic-$2$ identity $\perm = \det$ (Section~\ref{sec:general}). This yields full directional degree resistance (meaning $D_h f|_{a+W}$ has algebraic degree strictly greater than $r - 1$, not merely nonzero degree) for $\Tr_{\F_{2^n}/\F_2}(x^{2^{r+1}-1})$.
+
+\begin{theorem}[Prime-$n$ single monomial reaching $\frac{3}{2}n - O(n^{3/4})$, Section~\ref{sec:general}]\label{thm:intro-prime}
+For every prime $n \ge 1024$, let $r = \lfloor \sqrt{n} \rfloor$, $w = 2r + 4$, $T = \lfloor \sqrt{n/w} \rfloor$, and $k_n = \lfloor n/(T+1) \rfloor + Tw + r - 1$. Then the single trace monomial $f_n(x) = \Tr_{\F_{2^n}/\F_2}(x^{2^{r+1}-1})$ satisfies:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+    \item $k_n \le 2\lfloor \sqrt{n(2\lfloor \sqrt{n} \rfloor + 4)} \rfloor + \lfloor \sqrt{n} \rfloor = 2\sqrt{2}\,n^{3/4} + O(\sqrt{n})$,
+    \item $f_n$ is $(k_n, r - 1)$-directional degree-resistant,
+    \item every arbitrary-depth $\{\wedge, \oplus, 1\}$-circuit of size $s$ computing $f_n$ satisfies $3n \le 2(s + k_n)$, so $\CM(f_n) \ge \frac{3}{2}n - 2\sqrt{2}\,n^{3/4} - O(\sqrt{n})$, and
+    \item for every $D \ge 1$ with $2^{D-1} \le r - 1$, every circuit of multiplicative depth at most $D$ with $q$ top sink gates computing $f_n$ satisfies $3n + 2q \le 2(s + k_n)$, strictly exceeding $\frac{3}{2}n$ whenever $q > k_n$.
+\end{enumerate}
+\end{theorem}
+
+On the affine disperser side, Theorem~\ref{thm:intro-prime}(a,b) is also of independent interest. Ben-Sasson and Kopparty \cite{BenSassonKopparty12} introduced subspace polynomials to construct explicit affine dispersers of dimension $O(n^{4/5})$. Our Ore-iteration analysis improves the dimension of a single explicit trace monomial from $O(n^{4/5})$ to $O(n^{3/4})$ while simultaneously upgrading affine dispersion to $(k_n, \lfloor\sqrt{n}\rfloor - 1)$-directional degree resistance.
+
+By fixing a constant coprimality threshold $T = 2M + 2$ instead of letting $T$ grow with $n$, and padding from $n' \equiv 1 \pmod{(2M+2)!}$ so that every $1 \le m \le T$ is coprime to $n'$, the same master theorem applies to every sufficiently large integer $n$ at constant algebraic degree.
+
+\begin{theorem}[Constant-degree single monomials approaching $\frac{3}{2}n$ for all $n$, Section~\ref{sec:general}]\label{thm:intro-const}
+For every integer $M \ge 1$, set $T = 2M + 2$, $r = T(T+1) + 4 = 4M^2 + 10M + 10$, $d = r + 1 = 4M^2 + 10M + 11$, $B = T(r+3) + r$, $P = T!$, and $C_0(M) = 10B + 2P$. Then for every integer $n \ge C_0(M)$, letting $n' = \lfloor (n-1)/P \rfloor P + 1 \le n$, the single constant-degree-$d$ trace monomial $\Tr_{\F_{2^{n'}}/\F_2}(x^{2^d - 1})$ on the first $n'$ coordinates satisfies
+\[
+(3M - 2)n \le 2Ms + 2MC_0(M),
+\]
+that is, $\CM(f_{n,M}) \ge \bigl(\frac{3}{2} - \frac{1}{M}\bigr)n - C_0(M)$.
+\end{theorem}
+
+Finally, part~(d) of Theorem~\ref{thm:intro-prime} is an instance of a general depth-sensitive sink-gate theorem that uses directional degree resistance to avoid the penalty on the $\frac{3}{2}n$ leading constant.
+
+\begin{theorem}[Zero-penalty depth-$D$ sink-gate bound, Section~\ref{sec:circuits}]\label{thm:intro-sink}
+Let $f : \F_2^n \to \F_2$ be $(k, 2^{D-1})$-directional degree-resistant with $D \ge 1$ and $k \le n$. Every $\{\wedge, \oplus, 1\}$-circuit of multiplicative depth at most $D$ and size $s$ whose top $q$ gates are sink gates computing $f$ satisfies
+\[
+3n + 2q \le 2(s + k), \qquad \text{i.e., } s \ge \frac{3}{2}n + q - k.
+\]
+\end{theorem}
+
+Table~\ref{tab:comparison} summarizes how our bounds compare with prior explicit lower bounds on multiplicative complexity.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result & Explicit function $f_n$ & Degree & Lower bound on $\CM(f_n)$ \\
+\midrule
+Schnorr \cite{Schnorr88} & $x_1 \wedge \dots \wedge x_n$ & $n$ & $n - 1$ \\
+Braulov et al.\ \cite{BraulovCKLLMS26} & Li-Zhong disperser \cite{LiZhong24} & $\Omega(n / \log n)$ & $\frac{3}{2}n - O(\log n)$ \\
+\midrule
+Theorem~\ref{thm:intro-quartic} & $\Tr_{\F_{2^{n'}}/\F_2}(x^{15})$ (all $n \ge 33$) & $4$ (minimal) & $\frac{11}{10}n - 5.7$ (odd $n$: $\frac{11}{10}n - 4.6$) \\
+Theorem~\ref{thm:intro-const} & $\Tr_{\F_{2^{n'}}/\F_2}(x^{2^d - 1})$ (all $n \ge C_0(M)$) & $4M^2 + 10M + 11$ & $(\frac{3}{2} - \frac{1}{M})n - C_0(M)$ \\
+Theorem~\ref{thm:intro-prime}(c) & $\Tr_{\F_{2^n}/\F_2}(x^{2^{\lfloor\sqrt{n}\rfloor+1}-1})$ (prime $n$) & $\lfloor \sqrt{n} \rfloor + 1$ & $\frac{3}{2}n - 2\sqrt{2}\,n^{3/4} - O(\sqrt{n})$ \\
+Theorem~\ref{thm:intro-prime}(d) & same, depth $D \le \frac{1}{2}\log_2 n$, $q$ sinks & $\lfloor \sqrt{n} \rfloor + 1$ & $\frac{3}{2}n + q - 2\sqrt{2}\,n^{3/4} - O(\sqrt{n})$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of explicit single-output multiplicative complexity lower bounds. Every result in the lower half of the table is formally verified in Lean~4.}
+\label{tab:comparison}
+\end{table}
+
+\subsection{Technical Overview}
+
+All of our algebraic lower bounds start from the same observation. Suppose $D_h f(x) = \Tr((x+h)^{2^{r+1}-1} + x^{2^{r+1}-1})$ has algebraic degree at most $r - 1$ on a $(k'+1)$-dimensional affine subspace $a + W$ containing $h \neq 0$. Rescaling by $h^{-1}$ reduces to $h = 1$, and applying the Artin-Schreier map $L_1(z) = z^2 + z$ sends $h^{-1} W$ onto a subspace $U_{\mathrm{full}}$ of dimension at least $k'$. The Lucas telescoping identity
+\[
+(z+1)^{2^{r+1}-1} + z^{2^{r+1}-1} = \sum_{u=0}^{r} (z^2 + z)^{2^u - 1}
+\]
+expresses $D_h f|_{a+W}$ directly as a polynomial in $u = L_1(z)$. Passing to a $k'$-dimensional subspace $U \le U_{\mathrm{full}}$, we build the monic linearized polynomial $Q_U(X) = \sum_{j=0}^{m_0} \beta_j X^{2^j}$ ($m_0 = n - k'$) that maps $\F_{2^n}$ surjectively onto $U$, and pull back the supposed low-degree representation along a linear section $\sigma : U \to W$. Every term from $u < r$, every proper subproduct of $(u_0 + Q_U)^{2^r - 1}$, and every sum of products of at most $r - 1$ affine functionals reduces modulo $X^{2^n} - X$ to a polynomial whose nonzero monomials have binary weight at most $r - 1$. It therefore suffices to exhibit a single weight-$r$ exponent $D = \sum_{t=0}^{r-1} 2^{E_t}$ whose coefficient in $\Tr(c Q_U^{2^r - 1}) \bmod (X^{2^n} - X)$ is nonzero.
+
+For $r = 3$ ($\Tr(x^{15})$), the polynomial identity $P_U \circ Q_U = X^{2^n} - X$ implies a simple gap lemma: the support $S = \{j \le m_0 : \beta_j \neq 0\}$ contains $0$ and $m_0$ and has no consecutive gap larger than $k'$. A purely combinatorial cyclic-gap uniqueness theorem (Theorem~\ref{thm:cyclic-gap}) then produces a weight-$3$ triple $\{e_0, e_1, e_2\}$ realized by a unique Frobenius shift $i = 0$ and a unique triple $(j_0, j_1, j_2) \in S^3$, avoiding all cancellations when $5k' \ge 2n + 14$ and $n$ is odd.
+
+For general $r \ge 4$, finding a single isolated tuple $(j_0, \dots, j_{r-1})$ is no longer possible at small $k'$. Instead, we choose $E = (0, e_0, \dots, e_{r-3}, m_0 + r - 1)$ with every consecutive gap at most $k' - r$. That gap bound still forces the Frobenius shift $i = 0$ uniquely and pins $j_0 = 0, j_{r-1} = m_0$, while the remaining $r - 2$ coordinates sum over all permutations $\sigma \in S_{r-2}$, producing the permanent of the $(r-2) \times (r-2)$ matrix $M_{u,t} = \beta_{e_t - (u+1)}^{2^{u+1}}$. Over characteristic $2$, $\perm(M) = \det(M)$, so nonvanishing reduces to choosing $e_0 < \dots < e_{r-3}$ with bounded gaps whose column vectors $v(e)$ are linearly independent.
+
+To guarantee linear independence inside every short contiguous window of length $\ell = k' - w - 1$, we translate any orthogonal vector $\lambda \neq 0$ into a skew polynomial $L_0(\tau) \in K[\tau]$ of degree $t \le r - 3$ such that $R = L_0 Q_U$ has a zero-coefficient gap $(a, b)$ of length at least $\ell$. Setting $U' = L_0(U)$ and splitting $R = R_{\mathrm{lo}} + R_{\mathrm{hi}} \tau^b$ yields a short binomial congruence $\tau^s A_1 + B_1 \in P_{U'} \cdot K[\tau]$ with $s = n - b$. Because $K[\tau]$ is a right Ore domain, we iterate this congruence $m$ times to $\tau^{ms} A_m + B_m \in P_{U'} \cdot K[\tau]$ while preserving the exact degree difference $\deg B_m - \deg A_m = m(w_0 - t_0)$. Applying Dirichlet pigeonhole on $\Z/n\Z$ finds $1 \le m \le T$ with $\min(ms \bmod n, n - (ms \bmod n)) \le \lfloor n/(T+1) \rfloor$. As long as $\gcd(m, n) = 1$, the reduced element in $P_{U'} \cdot K[\tau]$ cannot vanish, so its degree must be at least $\deg P_{U'} \ge k' - (r - 3)$. This yields a contradiction whenever $\lfloor n/(T+1) \rfloor + T \max(r-3, w) + (r-3) < k'$. A greedy sliding-window argument then stitches full-rank windows into a nonsingular chain $e_0 < \dots < e_{r-3}$ with every gap at most $k' - r$.
+
+\subsection{Formal Verification in Lean 4}
+
+Every theorem and lemma in Sections~\ref{sec:circuits} through~\ref{sec:general} has been formally proved in Lean~4.33.1 with Mathlib \cite{MouraUllrich21} in a self-contained two-module library (\texttt{TraceMonomialMC}, 7,905 lines of code, zero \texttt{sorry}, zero warnings). An automated axiom check confirms that all main theorems depend only on Lean's three standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Table~\ref{tab:lean-map} in Section~\ref{sec:lean} maps each mathematical result in this paper to its exact Lean declaration.
+
+\section{Preliminaries and Circuit Lower-Bound Machinery}\label{sec:circuits}
+
+Throughout this paper, $\F_2$ denotes the two-element field and $K$ denotes a finite-dimensional $\F_2$-vector space of dimension $n = \dim_{\F_2} K$. In characteristic $2$, addition and subtraction coincide.
+
+\begin{definition}[$\{\wedge, \oplus, 1\}$-circuits, sink gates, and multiplicative depth]
+An $\{\wedge, \oplus, 1\}$-circuit $C$ of multiplicative size $s$ on $K$ consists of:
+\begin{itemize}[leftmargin=2em]
+    \item for each gate $i \in \{0, \dots, s-1\}$, linear functionals $L_i^x, R_i^x : K \to \F_2$, constants $L_i^c, R_i^c \in \F_2$, and strictly lower-triangular wiring coefficients $L_{i,j}, R_{i,j} \in \F_2$ ($L_{i,j} = R_{i,j} = 0$ whenever $j \ge i$), and
+    \item output coefficients $O^x : K \to \F_2$, $O_i \in \F_2$ ($0 \le i < s$), and $O^c \in \F_2$.
+\end{itemize}
+Gate values $g_0(x), \dots, g_{s-1}(x) \in \F_2$ are defined inductively by $g_i(x) = L_i(x) \cdot R_i(x)$, where
+\[
+L_i(x) = L_i^x(x) + \sum_{j < i} L_{i,j} g_j(x) + L_i^c, \qquad
+R_i(x) = R_i^x(x) + \sum_{j < i} R_{i,j} g_j(x) + R_i^c,
+\]
+and the circuit computes $C(x) = O^x(x) + \sum_{i=0}^{s-1} O_i g_i(x) + O^c$. The multiplicative complexity $\CM(f)$ of $f : K \to \F_2$ is the minimum $s$ of a circuit computing $f$.
+
+A gate $i$ is a \emph{sink gate} if $L_{j,i} = R_{j,i} = 0$ for all $j \in \{0, \dots, s-1\}$. The circuit $C$ has \emph{multiplicative depth at most $D$} if there is a map $\mathrm{depth} : \{0, \dots, s-1\} \to \{1, \dots, D\}$ such that whenever $L_{i,j} \neq 0$ or $R_{i,j} \neq 0$, we have $\mathrm{depth}(j) + 1 \le \mathrm{depth}(i)$.
+\end{definition}
+
+Note that we may assume without loss of generality that any $q$ sink gates are indexed last, at positions $s - q, \dots, s - 1$, by permuting the topological order of gates.
+
+\begin{definition}[Directional dispersion, affine resistance, and degree resistance]
+For $f : K \to \F_2$ and $h \in K$, let $D_h f(x) = f(x + h) + f(x)$ be the directional derivative of $f$ in direction $h$. On an $\F_2$-vector space $W$, a function $g : W \to \F_2$ is a \emph{$D_{\mathrm{deg}}$-degree sum of affine products} if it can be written as a finite sum
+\[
+g(w) = \sum_{i=1}^{N} \prod_{j=1}^{k_i} (\ell_{i,j}(w) + c_{i,j})
+\]
+with $k_i \le D_{\mathrm{deg}}$, each $\ell_{i,j} : W \to \F_2$ linear, and $c_{i,j} \in \F_2$. This is equivalent to saying that the algebraic degree of $g$ over $\F_2$ is at most $D_{\mathrm{deg}}$.
+
+For integers $k \ge 0$ and $D_{\mathrm{deg}} \ge 0$:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+    \item $f$ is a \emph{$k$-directional affine disperser} if for every affine subspace $a + W \subseteq K$ with $\dim W \ge k$ and every nonzero $h \in W$, the map $w \mapsto D_h f(a + w)$ is nonconstant on $W$.
+    \item $f$ is \emph{$k$-directional affine-resistant} if for every $a + W$ with $\dim W \ge k$ and nonzero $h \in W$, the map $w \mapsto D_h f(a + w)$ is not affine on $W$.
+    \item $f$ is \emph{$(k, D_{\mathrm{deg}})$-directional degree-resistant} if for every $a + W$ with $\dim W \ge k$ and nonzero $h \in W$, the map $w \mapsto D_h f(a + w)$ is not a $D_{\mathrm{deg}}$-degree sum of affine products on $W$.
+\end{enumerate}
+\end{definition}
+
+\begin{remark}
+In \cite{GryaznovPudlakTalebanfard22,LiZhong24}, a directional affine disperser is required to have nonconstant $D_h f|_{a+W}$ for all $h \in K \setminus \{0\}$, not only $h \in W \setminus \{0\}$. Restricting to $h \in W \setminus \{0\}$ is weaker as an assumption on $f$ (sufficient for Theorem~\ref{thm:dd-mc}) and stronger when proving an impossibility result such as Theorem~\ref{thm:intro-deg3}, because any affine subspace $a + W$ containing $h$ on which $D_h f$ is constant refutes both definitions simultaneously.
+\end{remark}
+
+We now present the $2$-point affine restriction lemma and three circuit lower bounds. The first two are self-contained proofs of the framework of \cite{BraulovCKLLMS26}, while Theorems~\ref{thm:sink-mc} and~\ref{thm:depth-D-sink} are our sink-gate strengthenings.
+
+\begin{lemma}[$2$-point affine restriction]\label{lem:two-point}
+Let $C$ be an $\{\wedge, \oplus, 1\}$-circuit of size $s$ on $K$. For every $0 \le t \le s$ and every $a, b \in K$, there exists a linear subspace $W \le K$ such that:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+    \item $b - a \in W$ (so $a + W$ contains both $a$ and $b$),
+    \item $\dim K \le \dim W + t$ (that is, $\codim W \le t$), and
+    \item every gate $g_i$ with $i < t$ is affine on $a + W$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We proceed by induction on $t$. For $t = 0$, take $W = K$. For the inductive step from $t$ to $t + 1 \le s$, let $W \le K$ satisfy (1) to (3) for $t$, and set $h = b - a \in W$. Since every gate $j < t$ is affine on $a + W$, both input wires of gate $t$ are affine on $a + W$:
+\[
+L_t(a + w) = \varphi_L(w) + c_L, \qquad R_t(a + w) = \varphi_R(w) + c_R
+\]
+for linear functionals $\varphi_L, \varphi_R : W \to \F_2$ and constants $c_L, c_R \in \F_2$. Evaluate $\varphi_L(h)$ and $\varphi_R(h)$ in $\F_2$:
+\begin{itemize}[leftmargin=2em]
+    \item If $\varphi_L(h) = 0$, set $\psi = \varphi_L$. On $\ker \psi$, $g_t(a + w) = c_L(\varphi_R(w) + c_R)$ is affine.
+    \item Else if $\varphi_R(h) = 0$, set $\psi = \varphi_R$. On $\ker \psi$, $g_t(a + w) = c_R(\varphi_L(w) + c_L)$ is affine.
+    \item Otherwise $\varphi_L(h) = \varphi_R(h) = 1$, so $(\varphi_L + \varphi_R)(h) = 0$. Set $\psi = \varphi_L + \varphi_R$. On $\ker \psi$, $\varphi_R(w) = \varphi_L(w)$ and $\varphi_L(w)^2 = \varphi_L(w)$ over $\F_2$, so
+    \[
+    g_t(a + w) = (\varphi_L(w) + c_L)(\varphi_L(w) + c_R) = (1 + c_L + c_R)\varphi_L(w) + c_L c_R
+    \]
+    is again affine.
+\end{itemize}
+In all three cases, $W' = \ker \psi \le W$ satisfies $h \in W'$, $\dim W \le \dim W' + 1$, and all gates $i \le t$ are affine on $a + W'$.
+\end{proof}
+
+\begin{theorem}[Directional disperser lower bound \cite{BraulovCKLLMS26}]\label{thm:dd-mc}
+Let $f : K \to \F_2$ be a $k$-directional affine disperser with $k \le n = \dim K$. Every $\{\wedge, \oplus, 1\}$-circuit $C$ of size $s$ computing $f$ satisfies $3n \le 2(s + k)$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $2(s + k) < 3n$. Set $t = \min(s, n - k)$ and $r = s - t$. Then $t + r = s$, $n - t \ge k$, and $2r < n$ (if $s \le n - k$ then $r = 0$, and if $s > n - k$ then $r = s + k - n < n/2$). For each gate $g \in \{0, \dots, s-1\}$, write its lower-wire affine parts as
+\[
+U_g(x) = L_g^x(x) + \sum_{i < t} L_{g,i} g_i(x) + L_g^c, \qquad
+W_g(x) = R_g^x(x) + \sum_{i < t} R_{g,i} g_i(x) + R_g^c.
+\]
+Define $T : K \to (\F_2 \times \F_2)^r$ by $T(x)_b = (U_{t+b}(x), W_{t+b}(x))$ for $0 \le b < r$. Since $2^{2r} < 2^n = |K|$, the pigeonhole principle yields distinct $a, b_{\mathrm{pt}} \in K$ with $T(a) = T(b_{\mathrm{pt}})$. Let $h = b_{\mathrm{pt}} - a \neq 0$, and apply Lemma~\ref{lem:two-point} to obtain $W \le K$ with $h \in W$, $\dim W \ge n - t \ge k$, and every gate $g_i$ ($i < t$) affine on $a + W$: $g_i(a + w) = \ell_i(w) + c_i$.
+
+Then for every $g$, $U_g(a + w) = \varphi_U(g)(w) + c_U(g)$ and $W_g(a + w) = \varphi_W(g)(w) + c_W(g)$ are affine on $W$. For each $0 \le b < r$, the collision $U_{t+b}(a) = U_{t+b}(a + h)$ gives $\varphi_U(t+b)(h) = 0$, so $U_{t+b}(a + w + h) = U_{t+b}(a + w)$ for all $w \in W$, and similarly $W_{t+b}$ is $+h$-invariant on $a + W$. By strong induction on $b < r$, since $L_{t+b}(x) = U_{t+b}(x) + \sum_{t \le i < t+b} L_{t+b,i} g_i(x)$ and similarly for $R_{t+b}(x)$, every top gate $g_{t+b}$ is $+h$-invariant on $a + W$. Therefore, for all $w \in W$,
+\[
+D_h f(a + w) = D_h C(a + w) = O^x(h) + \sum_{i < t} O_i \ell_i(h),
+\]
+which is constant on $W$, contradicting that $f$ is a $k$-directional affine disperser.
+\end{proof}
+
+\begin{theorem}[Arbitrary-depth sink-gate lower bound]\label{thm:sink-mc}
+Let $f : K \to \F_2$ be $k$-directional affine-resistant with $k \le n = \dim K$. Let $C$ be an $\{\wedge, \oplus, 1\}$-circuit of size $s$ computing $f$ whose top $q \le s$ gates $s - q, \dots, s - 1$ are sink gates. Then
+\[
+4n \le 3(s - q + k), \qquad \text{i.e., } s \ge \frac{4}{3}n + q - k.
+\]
+\end{theorem}
+
+\begin{proof}
+Suppose $3(s - q + k) < 4n$. Put $s_0 = s - q$, $t = \min(s_0, n - k)$, and $r = s_0 - t$. Then $t \le s_0 \le s$, $n - t \ge k$, and $3r < n$. Define $U_g, W_g$ for all $g < s$ exactly as in the proof of Theorem~\ref{thm:dd-mc}, and for each middle gate index $b \in \{0, \dots, r-1\}$ (corresponding to gate $t + b$), define the aggregated sink-coupling bit
+\[
+\Lambda_b(x) = \sum_{g = s_0}^{s-1} O_g \bigl(R_{g, t+b} U_g(x) + L_{g, t+b} W_g(x)\bigr).
+\]
+Consider $T : K \to (\F_2^3)^r$ given by $T(x)_b = (U_{t+b}(x), W_{t+b}(x), \Lambda_b(x))$. Since $2^{3r} < 2^n = |K|$, there exist distinct $a, b_{\mathrm{pt}} \in K$ with $T(a) = T(b_{\mathrm{pt}})$. Put $h = b_{\mathrm{pt}} - a \neq 0$, and apply Lemma~\ref{lem:two-point} to the bottom $t$ gates to obtain $W \le K$ with $h \in W$, $\dim W \ge n - t \ge k$, and $g_i(a + w) = \ell_i(w) + c_i$ for all $i < t$.
+
+As in Theorem~\ref{thm:dd-mc}, $U_g(a + w) = \varphi_U(g)(w) + c_U(g)$ and $W_g(a + w) = \varphi_W(g)(w) + c_W(g)$ are affine on $W$ for every gate $g < s$, and the collisions on $U_{t+b}, W_{t+b}$ force every middle gate $g_{t+b}$ ($0 \le b < r$) to be $+h$-invariant on $a + W$. Moreover, the collision $\Lambda_b(a + h) + \Lambda_b(a) = 0$ yields
+\begin{equation}\label{eq:lam-cancel}
+\sum_{g = s_0}^{s-1} O_g \bigl(R_{g, t+b} \varphi_U(g)(h) + L_{g, t+b} \varphi_W(g)(h)\bigr) = 0 \qquad \text{for every } 0 \le b < r.
+\end{equation}
+Now inspect any sink gate $g \ge s_0$. Because no sink gate feeds into $g$, we have
+\[
+L_g(a + w) = U_g(a + w) + \alpha_g(w), \qquad R_g(a + w) = W_g(a + w) + \beta_g(w),
+\]
+where $\alpha_g(w) = \sum_{b=0}^{r-1} L_{g, t+b} g_{t+b}(a + w)$ and $\beta_g(w) = \sum_{b=0}^{r-1} R_{g, t+b} g_{t+b}(a + w)$ are $+h$-invariant on $W$. Setting $d_L(g) = \varphi_U(g)(h)$ and $d_R(g) = \varphi_W(g)(h)$, the product $\alpha_g(w)\beta_g(w)$ cancels in characteristic $2$:
+\begin{align*}
+D_h g_g(a + w) &= (U_g(a+w) + d_L(g) + \alpha_g(w))(W_g(a+w) + d_R(g) + \beta_g(w)) \\
+&\quad + (U_g(a+w) + \alpha_g(w))(W_g(a+w) + \beta_g(w)) \\
+&= d_L(g) W_g(a + w) + d_R(g) U_g(a + w) + d_L(g) d_R(g) \\
+&\quad + \sum_{b=0}^{r-1} \bigl(R_{g, t+b} d_L(g) + L_{g, t+b} d_R(g)\bigr) g_{t+b}(a + w).
+\end{align*}
+Multiplying by $O_g$, summing over $g \ge s_0$, and exchanging the sums over $g$ and $b$, the entire sum over middle gates $g_{t+b}$ vanishes identically by \eqref{eq:lam-cancel}. Since middle gates are $+h$-invariant and bottom gates have constant $+h$-derivatives, $D_h C(a + w)$ reduces to an affine function of $w \in W$, contradicting that $f$ is $k$-directional affine-resistant.
+\end{proof}
+
+\begin{theorem}[Zero-penalty depth-$D$ sink-gate lower bound]\label{thm:depth-D-sink}
+Let $D \ge 1$, let $k \le n = \dim K$, and let $f : K \to \F_2$ be $(k, 2^{D-1})$-directional degree-resistant. Every $\{\wedge, \oplus, 1\}$-circuit $C$ of multiplicative depth at most $D$ and size $s$ whose top $q \le s$ gates are sink gates computing $f$ satisfies
+\[
+3n + 2q \le 2(s + k), \qquad \text{i.e., } s \ge \frac{3}{2}n + q - k.
+\]
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $2(s + k) < 3n + 2q$. Put $s_0 = s - q$, $t = \min(s_0, n - k)$, and $r = s_0 - t$. Then $t \le s_0$, $n - t \ge k$, and $2r < n$. Unlike Theorem~\ref{thm:sink-mc}, we record only $2$ bits per middle gate: $T(x)_b = (U_{t+b}(x), W_{t+b}(x)) \in \F_2^2$ for $0 \le b < r$. Since $2^{2r} < 2^n$, there exist distinct $a, b_{\mathrm{pt}} \in K$ with $T(a) = T(b_{\mathrm{pt}})$. Let $h = b_{\mathrm{pt}} - a \neq 0$, and apply Lemma~\ref{lem:two-point} to obtain $W \le K$ with $h \in W$, $\dim W \ge n - t \ge k$, bottom gates $i < t$ affine on $a + W$, and middle gates $t \le i < s_0$ all $+h$-invariant on $a + W$.
+
+Let $\mathrm{depth} : \{0, \dots, s-1\} \to \{1, \dots, D\}$ witness that $C$ has multiplicative depth at most $D$. An immediate induction on $d \ge 1$ shows that for every gate $i$ with $\mathrm{depth}(i) \le d$, the function $w \mapsto g_i(a + w)$ is a $2^d$-degree sum of affine products on $W$: its input wires $L_i(a + w)$ and $R_i(a + w)$ are sums of an affine functional and gates of depth at most $d - 1$, hence $2^{d-1}$-degree sums of affine products, and their product has degree at most $2^{d-1} + 2^{d-1} = 2^d$.
+
+Now examine $D_h g_g(a + w)$ for every gate $g$:
+\begin{itemize}[leftmargin=2em]
+    \item If $g < t$, $g_g$ is affine on $a + W$, so $D_h g_g$ is constant (degree $0 \le 2^{D-1}$).
+    \item If $t \le g < s_0$, $g_g$ is $+h$-invariant on $a + W$, so $D_h g_g \equiv 0$.
+    \item If $g \ge s_0$ is a sink gate, then as in Theorem~\ref{thm:sink-mc},
+    \[
+    D_h g_g(a + w) = d_L(g) W_g(a + w) + d_R(g) U_g(a + w) + d_L(g) d_R(g) + d_L(g)\beta_g(w) + d_R(g)\alpha_g(w).
+    \]
+    Every gate $i$ appearing with a nonzero coefficient in $\alpha_g$ or $\beta_g$ feeds into $g$, so $\mathrm{depth}(i) \le \mathrm{depth}(g) - 1 \le D - 1$. Therefore $\alpha_g$ and $\beta_g$ are $2^{D-1}$-degree sums of affine products on $W$, and so is $D_h g_g(a + w)$ (since $1 \le 2^{D-1}$).
+\end{itemize}
+Summing $O_g D_h g_g(a + w)$ together with the constant $O^x(h)$, we conclude that $w \mapsto D_h f(a + w)$ is a $2^{D-1}$-degree sum of affine products on $W$, contradicting that $f$ is $(k, 2^{D-1})$-directional degree-resistant.
+\end{proof}
+
+\section{The Degree-3 Sharpness Barrier}\label{sec:deg3-wall}
+
+Before constructing explicit degree-$4$ directional dispersers, we prove that algebraic degree $4$ is strictly necessary for the directional affine disperser bound \eqref{eq:3n2-bound} to exceed $n - 1$.
+
+A Boolean function $q : K \to \F_2$ has algebraic degree at most $2$ if all third-order discrete derivatives vanish identically:
+\[
+q(x+a+b+c) + q(x+a+b) + q(x+a+c) + q(x+b+c) + q(x+a) + q(x+b) + q(x+c) + q(x) = 0
+\]
+for all $a, b, c, x \in K$. A function $f : K \to \F_2$ has algebraic degree at most $3$ if $D_h f$ has algebraic degree at most $2$ for every $h \in K$. For a quadratic function $q : K \to \F_2$, its polar form $B_q(u, v) = q(u + v) + q(u) + q(v) + q(0)$ is an alternating $\F_2$-bilinear form on $K$ satisfying $q(u + v) = q(u) + q(v) + q(0) + B_q(u, v)$.
+
+\begin{lemma}[Quadratic constant-subspace lemma with prescribed period]\label{lem:quad-const}
+Let $S \le K$ be a subspace of dimension $d$, let $q : K \to \F_2$ have algebraic degree at most $2$, and let $h \in S$ be a nonzero period of $q$ (meaning $q(x + h) = q(x)$ for all $x \in K$). Then there exist $a \in S$ and a subspace $W \le S$ such that $h \in W$, $\dim W \ge \lfloor (d + 1)/2 \rfloor$, and $q(a + w) = q(a)$ for all $w \in W$.
+\end{lemma}
+
+\begin{proof}
+We proceed by strong induction on $d = \dim S$. Note first that $h$ lies in the radical of $B_q$: for every $x \in K$,
+\[
+B_q(x, h) = q(x + h) + q(x) + q(h) + q(0) = 0 + 0 = 0.
+\]
+
+\textbf{Case 1:} $B_q$ vanishes identically on $S \times S$. Then $\ell(x) = q(x) + q(0)$ is an $\F_2$-linear functional on $S$ satisfying $\ell(h) = q(h) + q(0) = 0$. Put $W = \ker \ell \le S$ and $a = 0$. Then $h \in W$, $q(w) = q(0)$ for all $w \in W$, $\dim W \ge d - 1$, and $\dim W \ge 1$ because $h \in W$ is nonzero. Since $\max(1, d - 1) \ge \lfloor (d + 1)/2 \rfloor$ for every $d \ge 1$, the claim holds.
+
+\textbf{Case 2:} There exist $u, v \in S$ with $B_q(u, v) = 1$. Define
+\[
+U = \{x \in S : B_q(u, x) = 0 \text{ and } B_q(v, x) = 0\}.
+\]
+Since $U$ is the intersection of two linear kernels in $S$, we have $\dim U \ge d - 2$. Moreover, $h \in U$ (as $h$ is in the radical of $B_q$) and $u, v \notin U$ (as $B_q(u, v) = 1$), so $\dim U < d$. We select a shift $s_{\mathrm{shift}} \in S$ and a direction $w_{\mathrm{dir}} \in S \setminus U$ such that $q(s_{\mathrm{shift}} + x + w_{\mathrm{dir}}) = q(s_{\mathrm{shift}} + x)$ for all $x \in U$:
+\begin{itemize}[leftmargin=2em]
+    \item If $q(u) = q(0)$, take $s_{\mathrm{shift}} = 0$ and $w_{\mathrm{dir}} = u$. For $x \in U$, $q(x + u) = q(x) + q(u) + q(0) + B_q(x, u) = q(x)$.
+    \item Else if $q(v) = q(0)$, take $s_{\mathrm{shift}} = 0$ and $w_{\mathrm{dir}} = v$. For $x \in U$, $q(x + v) = q(x)$.
+    \item Otherwise $q(v) + q(0) = 1$. Take $s_{\mathrm{shift}} = u$ and $w_{\mathrm{dir}} = v$. For $x \in U$,
+    \[
+    q(u + x + v) = q(u + x) + q(v) + q(0) + B_q(u + x, v) = q(u + x) + 1 + (1 + 0) = q(u + x).
+    \]
+\end{itemize}
+Now define the translated quadratic function $q'(x) = q(s_{\mathrm{shift}} + x)$, which still has period $h$. Applying the induction hypothesis to $(U, q', h)$ yields $a_U \in U$ and $W_U \le U$ with $h \in W_U$, $\dim W_U \ge \lfloor (\dim U + 1)/2 \rfloor$, and $q'(a_U + w_0) = q'(a_U)$ for all $w_0 \in W_U$. Set $a = s_{\mathrm{shift}} + a_U \in S$ and $W = W_U \oplus \F_2 w_{\mathrm{dir}} \le S$ (direct sum since $W_U \le U$ and $w_{\mathrm{dir}} \notin U$). Then $h \in W$,
+\[
+\dim W = \dim W_U + 1 \ge \left\lfloor \frac{(d - 2) + 1}{2} \right\rfloor + 1 = \left\lfloor \frac{d + 1}{2} \right\rfloor,
+\]
+and for every $w_0 \in W_U$ and $c \in \F_2$, using $a_U + w_0 \in U$,
+\[
+q(a + w_0 + c w_{\mathrm{dir}}) = q(s_{\mathrm{shift}} + (a_U + w_0) + c w_{\mathrm{dir}}) = q(s_{\mathrm{shift}} + a_U + w_0) = q'(a_U + w_0) = q'(a_U) = q(a). \qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Degree-$3$ sharpness wall]\label{thm:deg3-wall}
+Let $f : K \to \F_2$ have algebraic degree at most $3$ on an $n$-dimensional space $K$ ($n \ge 1$). Then $f$ is not a $k$-directional affine disperser for any $k \le \lfloor (n+1)/2 \rfloor$.
+\end{theorem}
+
+\begin{proof}
+Pick any nonzero $h \in K$ (exists since $n \ge 1$) and set $q(x) = f(x + h) + f(x)$. Then $q$ has algebraic degree at most $2$ and satisfies $q(x + h) = f(x) + f(x + h) = q(x)$ for all $x \in K$. Applying Lemma~\ref{lem:quad-const} to $S = K$ yields $a \in K$ and $W \le K$ with $h \in W$, $\dim W \ge \lfloor (n + 1)/2 \rfloor \ge k$, and $D_h f(a + w) = q(a + w) = q(a)$ for all $w \in W$.
+\end{proof}
+
+\begin{corollary}\label{cor:deg3-cap}
+For every Boolean function $f : K \to \F_2$ of algebraic degree at most $3$ ($n = \dim K \ge 1$) and every $k$ for which $f$ is a $k$-directional affine disperser, we have $k \ge \lfloor (n+1)/2 \rfloor + 1$, and therefore $3n \le 2((n - 1) + k)$. In particular, Theorem~\ref{thm:dd-mc} can never yield a lower bound stronger than $n - 1$ for any cubic function.
+\end{corollary}
+
+Note that Cohen and Tal \cite{CohenTal15} proved general subspace-constancy bounds for low-degree polynomials over finite fields. Lemma~\ref{lem:quad-const} gives an elementary, self-contained proof for quadratic functions that additionally preserves the prescribed period $h \in W$ at the exact threshold $\lfloor (n+1)/2 \rfloor$.
+
+\section{Minimal Constant Degree 4: The Quartic Trace Monomial}\label{sec:quartic}
+
+In this section we work over $K = \F_{2^n}$ and analyze $f_n(x) = \Tr_{\F_{2^n}/\F_2}(x^{15})$. We begin with two algebraic ingredients that will also be reused in Sections~\ref{sec:ore} and~\ref{sec:general}.
+
+\begin{lemma}[Lucas telescoping for $x^{15}$]\label{lem:lucas-15}
+In any commutative ring of characteristic $2$, for every $z$ and $u = z^2 + z$,
+\[
+(z + 1)^{15} + z^{15} = u^7 + u^3 + u + 1.
+\]
+\end{lemma}
+
+\begin{proof}
+This is the $d = 4$ case of Lemma~\ref{lem:lucas-gen} below, and can also be verified directly in characteristic $2$:
+\begin{align*}
+(z + 1)^{15} + z^{15} &= \sum_{j=0}^{14} z^j \\
+&= (z^{14} + z^{13} + z^{12} + z^{11} + z^{10} + z^9 + z^8 + z^7) + (z^6 + z^5 + z^4 + z^3) + (z^2 + z) + 1 \\
+&= (z^2 + z)^7 + (z^2 + z)^3 + (z^2 + z) + 1 = u^7 + u^3 + u + 1. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[Image-subspace linearized polynomial and Gap Lemma]\label{lem:gap-lemma}
+Let $K = \F_{2^n}$, let $0 < k' < n$, put $m_0 = n - k'$, and let $U \le K$ be a $k'$-dimensional $\F_2$-subspace. Then there exists an $\F_2$-linearized polynomial $Q_U(X) = \sum_{j=0}^{m_0} \beta_j X^{2^j} \in K[X]$ such that:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+    \item $\beta_{m_0} = 1$ and $\beta_0 \neq 0$,
+    \item $Q_U$ maps $K$ surjectively onto $U$, and
+    \item \emph{(Gap Lemma)} whenever $0 \le a < b \le m_0$ satisfy $\beta_a \neq 0$, $\beta_b \neq 0$, and $\beta_x = 0$ for all $a < x < b$, we have $b - a \le k'$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+First, every $d$-dimensional $\F_2$-subspace $V \le K$ is the root space of a monic separable linearized polynomial $P_V(X) = \sum_{j=0}^{d} \alpha_j X^{2^j}$ with $\alpha_d = 1$ and $\alpha_0 \neq 0$. This follows by induction on $d$. For $d = 0$, take $P_{\{0\}}(X) = X$. For $V = V_0 \oplus \F_2 v$, set $c = P_{V_0}(v) \neq 0$ and $P_V = P_{V_0}^2 + c P_{V_0}$, whose roots are precisely $\{x : P_{V_0}(x) \in \{0, c\}\} = V_0 \cup (v + V_0) = V$ and whose $X^1$-coefficient is $c \cdot \alpha_0(V_0) \neq 0$.
+
+Apply this construction to $U$ to obtain $P_U(X) = \sum_{r=0}^{k'} \alpha_r X^{2^r}$ with kernel $U$. Its image $P_U(K)$ is an $\F_2$-subspace of dimension $n - k' = m_0$. Apply the construction again to $P_U(K)$ to obtain $Q_U(X) = \sum_{j=0}^{m_0} \beta_j X^{2^j}$ with $\beta_{m_0} = 1$, $\beta_0 \neq 0$, and kernel $P_U(K)$.
+
+Now $Q_U \circ P_U$ and $X^{2^n} - X$ are both monic polynomials of degree $2^n$ that vanish on all $2^n$ elements of $K$, so $Q_U \circ P_U = X^{2^n} - X$. Because every linearized polynomial with coefficients in $\F_{2^n}$ commutes with $X^{2^n} - X$ under composition (as $\alpha_r^{2^n} = \alpha_r$), the polynomial $R = P_U \circ Q_U - (X^{2^n} - X)$ satisfies
+\[
+R \circ P_U = P_U \circ (Q_U \circ P_U) - (X^{2^n} - X) \circ P_U = P_U \circ (X^{2^n} - X) - (X^{2^n} - X) \circ P_U = 0.
+\]
+Since $\deg P_U = 2^{k'} \ge 1$, this forces $R = 0$, that is,
+\begin{equation}\label{eq:PQ-identity}
+P_U \circ Q_U = X^{2^n} - X.
+\end{equation}
+From \eqref{eq:PQ-identity}, $P_U(Q_U(x)) = x^{2^n} - x = 0$ for all $x \in K$, so $Q_U(K) \le \ker P_U = U$. Since $\dim \ker Q_U = m_0 = n - k'$, rank-nullity gives $\dim Q_U(K) = k' = \dim U$, hence $Q_U(K) = U$.
+
+Finally, suppose $0 \le a < b \le m_0$ have $\beta_a \neq 0$, $\beta_b \neq 0$, $\beta_x = 0$ for $a < x < b$, and $b - a > k'$. Expand the coefficient of $X^{2^{a+k'}}$ in \eqref{eq:PQ-identity}:
+\[
+\sum_{\substack{0 \le r \le k',\, 0 \le j \le m_0 \\ r + j = a + k'}} \alpha_r \beta_j^{2^r} = [X^{2^{a+k'}}](X^{2^n} - X).
+\]
+Since $a + k' < b \le m_0 < n$ and $a + k' \ge k' \ge 1$, the right-hand side is $0$. On the left-hand side, every term with $r < k'$ has $j = a + k' - r$ satisfying $a < j \le a + k' < b$, so $\beta_j = 0$. The sole remaining term is $r = k', j = a$, which equals $\alpha_{k'} \beta_a^{2^{k'}} = \beta_a^{2^{k'}} \neq 0$, a contradiction.
+\end{proof}
+
+Next comes the purely combinatorial theorem that extracts a uniquely realized weight-$3$ exponent triple from the Gap Lemma.
+
+\begin{theorem}[Cyclic-gap weight-$3$ uniqueness]\label{thm:cyclic-gap}
+Let $n$ be odd and let $k' \in \N$ satisfy $2n + 14 \le 5k'$ and $2k' \le n - 1$. Put $m = n - k'$, and let $S \subseteq \{0, \dots, m\}$ contain $0$ and $m$ with no consecutive gap exceeding $k'$ (whenever $x, y \in S$ satisfy $x < y$ and $(x, y) \cap S = \emptyset$, then $y - x \le k'$). Then there exist pairwise distinct $e_0, e_1, e_2 \in \{0, \dots, n-1\}$ and a unique tuple $(i, j_0, j_1, j_2) \in \{0, \dots, n-1\} \times S^3$ such that
+\[
+\{(j_0 + i) \bmod n,\; (j_1 + 1 + i) \bmod n,\; (j_2 + 2 + i) \bmod n\} = \{e_0, e_1, e_2\}.
+\]
+\end{theorem}
+
+\begin{proof}
+The hypotheses $2n + 14 \le 5k'$ and $2k' \le n - 1$ imply $n \ge 33$, $k' \ge 16$, $3k' \ge n + 15$, $m \ge k' + 1$, and $m + 2 < n$. For $x, i \in \{0, \dots, n-1\}$, write $c_i(x) = (x - i) \bmod n \in \{0, \dots, n-1\}$. Whenever $(i, j_0, j_1, j_2)$ realizes $E = \{e_0, e_1, e_2\}$, every $x \in E$ satisfies $c_i(x) \in \{j_0, j_1 + 1, j_2 + 2\} \subseteq [0, m + 2]$.
+
+Define the middle window $W_0 = [n - 2k' + 4, k' - 4]$. Note $k' - 4 \ge n - 2k' + 4$ because $3k' \ge n + 15$.
+
+\medskip
+\noindent\textbf{Case 1: $S \cap W_0 \neq \emptyset$.}
+Pick $j_1^* \in S \cap W_0$ and set $E = \{0, j_1^* + 1, m + 2\}$, realized by $(0, 0, j_1^*, m)$. Suppose $(i, j_0, j_1, j_2)$ also realizes $E$. If $i \neq 0$:
+\begin{itemize}[leftmargin=2em]
+    \item if $1 \le i \le j_1^* + 1$, then $c_i(0) = n - i \ge n - (k' - 4) - 1 = m + 3 > m + 2$,
+    \item if $j_1^* + 1 < i \le m + 2$, then $c_i(j_1^* + 1) = j_1^* + 1 + n - i \ge (n - 2k' + 4) + 1 + n - (m + 2) = m + 3 > m + 2$,
+    \item if $m + 2 < i < n$, then $c_i(m + 2) = m + 2 + n - i \ge m + 3 > m + 2$.
+\end{itemize}
+In every case we reach a contradiction, so $i = 0$. Then $\{j_0, j_1 + 1, j_2 + 2\} = \{0, j_1^* + 1, m + 2\}$. Since $j_1 + 1 \ge 1$ and $j_2 + 2 \ge 2$, we must have $j_0 = 0$. Since $j_0 \le m$ and $j_1 + 1 \le m + 1$, we must have $j_2 = m$. Hence $j_1 = j_1^*$.
+
+\medskip
+\noindent\textbf{Case 2: $S \cap W_0 = \emptyset$.}
+Put $a = \max(S \cap [0, n - 2k' + 3])$ and $b = \min(S \cap [k' - 3, m])$. Both sets are nonempty (containing $0$ and $m$ respectively), $(a, b) \cap S = \emptyset$, and therefore $b - a \le k'$ by the gap hypothesis. Since $a \le n - 2k' + 3$ and $b \ge k' - 3$, we have $b - a \ge 3k' - n - 6 \ge 9$, so $a + 1, a + 2, b - 1 \notin S$. Furthermore, every $j \in S$ satisfies $j \le a$ or $j \ge b$, so for any realization $(i, j_0, j_1, j_2)$ of $E$ and any $x \in E$,
+\begin{equation}\label{eq:two-intervals}
+c_i(x) \in [0, a + 2] \cup [b, m + 2].
+\end{equation}
+We split into three subcases comparing $a$ and $m - b$.
+
+\smallskip
+\noindent\emph{Subcase 2A: $a < m - b$.}
+Set $E = \{a + 1, b, m + 2\}$, realized by $(0, b, a, m)$. Suppose $(i, j_0, j_1, j_2)$ realizes $E$.
+\begin{itemize}[leftmargin=2em]
+    \item If $1 \le i \le b$: then $c_i(b) = b - i < b$, so \eqref{eq:two-intervals} forces $b - i \le a + 2$, i.e., $i \ge b - a - 2$. Now examine $c_i(m + 2) = m + 2 - i$. Since $2b - a - (m + 4) = 2b - a - n + k' - 4 \ge 2(k'-3) - (n - 2k' + 3) - n + k' - 4 = 5k' - 2n - 13 \ge 1$, we have $m + 2 - i \le m + 2 - (b - a - 2) < b$. Thus \eqref{eq:two-intervals} forces $m + 2 - i \le a + 2$, i.e., $i \ge m - a$. Together with $i \le b$ this gives $m - b \le a$, contradicting $a < m - b$.
+    \item If $b < i \le m + 2$: then $c_i(b) = b + n - i \ge b + n - (m + 2) = b + k' - 2 > b > a + 2$, so \eqref{eq:two-intervals} forces $b + n - i \le m + 2$, i.e., $i \ge b + k' - 2$. But $b + k' - 2 \ge 2k' - 5$, while $m + 2 = n - k' + 2 < 2k' - 5$ (as $3k' \ge n + 15$), contradicting $i \le m + 2$.
+    \item If $m + 2 < i < n$: then $c_i(m + 2) = m + 2 + n - i \ge m + 3 > m + 2$.
+\end{itemize}
+Hence $i = 0$, so $\{j_0, j_1 + 1, j_2 + 2\} = \{a + 1, b, m + 2\}$. As before, $m + 2$ forces $j_2 = m$. Since $a + 1 \notin S$, we cannot have $j_0 = a + 1$, so $j_1 + 1 = a + 1$ ($j_1 = a$) and $j_0 = b$.
+
+\smallskip
+\noindent\emph{Subcase 2B: $m - b < a$.}
+Set $E = \{0, a + 2, b + 1\}$, realized by $(0, 0, b, a)$. Suppose $(i, j_0, j_1, j_2)$ realizes $E$.
+\begin{itemize}[leftmargin=2em]
+    \item If $1 \le i \le a + 2$: then $i \le n - 2k' + 5 < k' - 2$ (as $3k' \ge n + 15$), so $c_i(0) = n - i > n - (k' - 2) = m + 2$, contradicting \eqref{eq:two-intervals}.
+    \item If $a + 2 < i < n$: then $c_i(a + 2) = a + 2 + n - i > a + 2$, so \eqref{eq:two-intervals} forces $b \le a + 2 + n - i \le m + 2$, i.e., $b - a - 2 \le n - i \le m - a$. Since $m - a < b$, $c_i(0) = n - i$ cannot lie in $[b, m + 2]$, so \eqref{eq:two-intervals} forces $n - i \le a + 2$. Hence $b - a - 2 \le a + 2$, i.e., $b \le 2a + 4$. However, $b - 2a \ge (k' - 3) - 2(n - 2k' + 3) = 5k' - 2n - 9 \ge 5$, a contradiction.
+\end{itemize}
+Thus $i = 0$, and $\{j_0, j_1 + 1, j_2 + 2\} = \{0, a + 2, b + 1\}$. Clearly $j_0 = 0$. Since $a + 1 \notin S$ and $b - 1 \notin S$, we cannot have $j_1 = a + 1$ or $j_2 = b - 1$, forcing $j_2 = a$ and $j_1 = b$.
+
+\smallskip
+\noindent\emph{Subcase 2C: $a = m - b$.}
+Set $E = \{a + 1, b, m + 2\}$, realized by $(0, b, a, m)$. By the same inequalities as in Subcase~2A, $b < i < n$ is impossible, and $1 \le i \le b$ forces $i \ge m - a = b$, leaving only $i = b$ as a possible nonzero shift. At $i = b$, we have $c_b(a + 1) = a + 1 + n - b > a + 2$, so \eqref{eq:two-intervals} forces $a + 1 + n - b \le m + 2$. Substituting $a = m - b$ yields $2b \ge n - 1$. On the other hand, $a + b = m = n - k'$ and $b - a \le k'$ imply $2b \le n$. Because $n$ is \textbf{odd}, $2b \le n$ implies $2b \le n - 1$, so $2b = n - 1$. Evaluating $c_b$ on $E$ then gives
+\[
+c_b(b) = 0, \qquad c_b(a + 1) = m + 1 + n - 2b = m + 2, \qquad c_b(m + 2) = m + 2 - b = a + 2.
+\]
+Hence $\{j_0, j_1 + 1, j_2 + 2\} = \{0, a + 2, m + 2\}$, which forces $j_0 = 0$, $j_2 = m$, and $j_1 = a + 1 \in S$, contradicting $(a, b) \cap S = \emptyset$. Therefore $i = 0$, and uniqueness of $(j_0, j_1, j_2) = (b, a, m)$ follows exactly as in Subcase~2A.
+\end{proof}
+
+We now connect Theorem~\ref{thm:cyclic-gap} to the polynomial representation of $\Tr(x^{15})$ over $\F_{2^n}$. For any integer $e \ge 0$, define the reduced exponent
+\[
+\mathrm{red}_n(e) = \begin{cases} 0 & \text{if } e = 0, \\ ((e - 1) \bmod (2^n - 1)) + 1 & \text{if } e > 0, \end{cases}
+\]
+so that $0 \le \mathrm{red}_n(e) < 2^n$ and $x^{\mathrm{red}_n(e)} = x^e$ for all $x \in \F_{2^n}$. Write $w_2(d)$ for the binary Hamming weight of $d \in \{0, \dots, 2^n - 1\}$. Note that for any $0 \le p, q, r < n$, reducing $2^p + 2^q + 2^r$ modulo $2^n - 1$ carries whenever two exponents coincide, strictly decreasing the binary weight to at most $2$. Consequently, for pairwise distinct $e_0, e_1, e_2 \in \{0, \dots, n-1\}$ and $n \ge 4$, we have $\mathrm{red}_n(2^p + 2^q + 2^r) = 2^{e_0} + 2^{e_1} + 2^{e_2}$ if and only if $\{p, q, r\} = \{e_0, e_1, e_2\}$.
+
+\begin{theorem}[Directional affine resistance of $\Tr(x^{15})$]\label{thm:tr15-res}
+Let $n$ be odd and let $k' \in \N$ satisfy $2n + 14 \le 5k'$ and $2k' \le n - 1$. Then $f_n(x) = \Tr_{\F_{2^n}/\F_2}(x^{15})$ on $K = \F_{2^n}$ is $(k' + 1)$-directional affine-resistant.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that there exist $a \in K$, a subspace $W \le K$ with $\dim W \ge k' + 1$, a nonzero $h \in W$, an $\F_2$-linear functional $L : W \to \F_2$, and $c_{\mathrm{aff}} \in \F_2$ such that $D_h f_n(a + w) = L(w) + c_{\mathrm{aff}}$ for all $w \in W$.
+
+Set $W' = h^{-1} W$ (so $\dim W' = \dim W \ge k' + 1$ and $1 \in W'$) and let $L_1 : K \to K$ be the $\F_2$-linear map $L_1(z) = z^2 + z$, whose kernel is $\F_2 \cdot 1$ of dimension $1$. Thus $U_{\mathrm{full}} = L_1(W')$ has dimension at least $k'$. Choose a $k'$-dimensional subspace $U \le U_{\mathrm{full}}$ and apply Lemma~\ref{lem:gap-lemma} to obtain $Q_U(X) = \sum_{j=0}^{m_0} \beta_j X^{2^j}$ ($m_0 = n - k'$) mapping $K$ surjectively onto $U$ with $\beta_{m_0} = 1$, $\beta_0 \neq 0$, and gap bound $k'$.
+
+Because $w \mapsto L_1(h^{-1} w)$ maps $W$ surjectively onto $U_{\mathrm{full}} \supseteq U$, pick an $\F_2$-linear section $\sigma : U \to W$ such that $L_1(h^{-1} \sigma(u)) = u$ for all $u \in U$. The composite $x \mapsto L(\sigma(Q_U(x)))$ is an $\F_2$-linear functional $K \to \F_2$, so by nondegeneracy of the trace pairing there exists $a_{\mathrm{lin}} \in K$ with $L(\sigma(Q_U(x))) = \Tr(a_{\mathrm{lin}} x)$ for all $x \in K$. Put $z_0 = h^{-1} a$, $u_0 = L_1(z_0)$, and $c = h^{15} \neq 0$. Evaluating at $w = \sigma(Q_U(x)) \in W$ gives $a + w = h(z_0 + h^{-1} w)$ with $L_1(z_0 + h^{-1} w) = u_0 + Q_U(x)$, so Lemma~\ref{lem:lucas-15} yields, for every $x \in K$,
+\begin{equation}\label{eq:tr15-pt}
+\Tr\Bigl(c \bigl((u_0 + Q_U(x))^7 + (u_0 + Q_U(x))^3 + (u_0 + Q_U(x)) + 1\bigr)\Bigr) = \Tr(a_{\mathrm{lin}} x) + c_{\mathrm{aff}}.
+\end{equation}
+Expand $(u_0 + y)^7 = y^7 + u_0 y^6 + u_0^2 y^5 + u_0^4 y^3 + u_0^3 y^4 + u_0^5 y^2 + u_0^6 y + u_0^7$ and move every term except $\Tr(c Q_U(x)^7)$ to the right-hand side of \eqref{eq:tr15-pt}. Every term on the right-hand side is a constant, a linear trace $\Tr(\gamma Q_U(x)^{2^p})$ or $\Tr(a_{\mathrm{lin}} x)$, or a quadratic trace $\Tr(\gamma Q_U(x)^{2^p + 2^q})$. Expanding each such term via $\Tr(z) = \sum_{i=0}^{n-1} z^{2^i}$ and reducing exponents by $\mathrm{red}_n$ produces a polynomial $G \in K[X]$ of degree $< 2^n$ whose coefficients at all exponents of binary weight $3$ are zero, such that $G(x) = \Tr(c Q_U(x)^7)$ for all $x \in K$.
+
+On the other hand, expanding $\Tr(c Q_U(x)^7) = \sum_{i=0}^{n-1} c^{2^i} Q_U(x)^{2^i} Q_U(x)^{2^{i+1}} Q_U(x)^{2^{i+2}}$ and reducing exponents by $\mathrm{red}_n$ gives the polynomial
+\[
+F_{\mathrm{red}}(X) = \sum_{i=0}^{n-1} \sum_{j_0, j_1, j_2 = 0}^{m_0} c^{2^i} \beta_{j_0}^{2^i} \beta_{j_1}^{2^{i+1}} \beta_{j_2}^{2^{i+2}} X^{\mathrm{red}_n\bigl(2^{(j_0+i)\bmod n} + 2^{(j_1+1+i)\bmod n} + 2^{(j_2+2+i)\bmod n}\bigr)}
+\]
+of degree $< 2^n$, which agrees with $G$ at every $x \in K$, hence $F_{\mathrm{red}} = G$ identically in $K[X]$.
+
+Now let $S = \{j \le m_0 : \beta_j \neq 0\}$. By Lemma~\ref{lem:gap-lemma}, $S$ satisfies the hypotheses of Theorem~\ref{thm:cyclic-gap}, giving pairwise distinct $e_0, e_1, e_2 \in \{0, \dots, n-1\}$ and a unique $(i_0, j_{00}, j_{10}, j_{20}) \in \{0, \dots, n-1\} \times S^3$ realizing $\{e_0, e_1, e_2\}$. Let $D = 2^{e_0} + 2^{e_1} + 2^{e_2}$. Since $w_2(D) = 3$, we have $[X^D]G = 0$. Yet by carry-free weight-$3$ uniqueness and Theorem~\ref{thm:cyclic-gap}, exactly one term of $F_{\mathrm{red}}$ contributes to $X^D$, giving
+\[
+[X^D] F_{\mathrm{red}} = c^{2^{i_0}} \beta_{j_{00}}^{2^{i_0}} \beta_{j_{10}}^{2^{i_0+1}} \beta_{j_{20}}^{2^{i_0+2}} \neq 0,
+\]
+contradicting $F_{\mathrm{red}} = G$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:intro-quartic}]
+For odd $n \ge 33$, set $k' = \lfloor (2n + 18)/5 \rfloor$. Then $5k' \ge 2n + 14$ and $2k' \le n - 1$, so Theorem~\ref{thm:tr15-res} establishes that $f_n(x) = \Tr_{\F_{2^n}/\F_2}(x^{15})$ is $(k' + 1)$-directional affine-resistant (hence also a $(k' + 1)$-directional affine disperser). Substituting $k = k' + 1 \le (2n + 23)/5$ into Theorem~\ref{thm:dd-mc} gives
+\[
+3n \le 2(s + k' + 1) \implies 15n \le 10s + 4n + 46 \implies 11n \le 10s + 46,
+\]
+and checking $11n \le 10s + 46$ for odd $n \ge 33$ directly yields $s \ge n$ (for $n \ge 33$, $10(n-1) + 46 = 10n + 36 < 11n$ holds for $n \ge 37$, and for $n \in \{33, 35\}$ we directly have $k' = 16, 17$ and $2(s + k' + 1) \ge 3n \implies s \ge 33, 35$). Substituting the same $k$ into Theorem~\ref{thm:sink-mc} gives
+\[
+4n \le 3(s - q + k' + 1) \implies 20n \le 15(s - q) + 6n + 69 \implies 14n + 15q \le 15s + 69.
+\]
+Finally, for an arbitrary integer $n \ge 33$, put $n' = n$ if $n$ is odd and $n' = n - 1$ if $n$ is even, fix an $\F_2$-linear isomorphism $e : \F_2^{n'} \xrightarrow{\sim} \F_{2^{n'}}$, and define $f_n(x_1, \dots, x_n) = \Tr_{\F_{2^{n'}}/\F_2}(e(x_1, \dots, x_{n'})^{15})$. Restricting any circuit $C$ for $f_n$ to $x_n = 0$ (when $n$ is even) yields a circuit $C'$ of the same multiplicative size $s$ computing $\Tr(y^{15})$ on $\F_{2^{n'}}$, so $11n' \le 10s + 46$. Since $n' \ge n - 1$, this yields $11n \le 10s + 57$ (and $s \ge n$ for all odd $n \ge 33$ and all even $n \ge 48$).
+\end{proof}
+
+\section{Skew Polynomials and Right-Ideal Ore Iteration}\label{sec:ore}
+
+To push single-monomial lower bounds from $\frac{11}{10}n$ to $\frac{3}{2}n - O(n^{3/4})$ and to $(\frac{3}{2} - \frac{1}{M})n$ at constant degree, we move from the combinatorial Gap Lemma to noncommutative skew polynomial arithmetic over $K = \F_{2^n}$.
+
+\subsection{The Frobenius Skew Polynomial Ring \texorpdfstring{$K[\tau]$}{K[tau]}}
+
+Following Ore \cite{Ore33}, let $K[\tau]$ be the noncommutative ring of polynomials in an indeterminate $\tau$ over $K = \F_{2^n}$ with standard addition and Frobenius-twisted multiplication
+\[
+\Bigl(\sum_i a_i \tau^i\Bigr) \cdot \Bigl(\sum_j b_j \tau^j\Bigr) = \sum_k \Bigl(\sum_{i+j=k} a_i b_j^{2^i}\Bigr) \tau^k,
+\]
+determined by the commutation rule $\tau \cdot a = a^2 \tau$ for $a \in K$. Because $K$ is a field, $K[\tau]$ is a domain with exact degree addition: $\deg(f \cdot g) = \deg f + \deg g$ for all nonzero $f, g \in K[\tau]$. Every $f = \sum_i a_i \tau^i \in K[\tau]$ evaluates as the $\F_2$-linear endomorphism $\mathrm{eval}(f)(x) = \sum_i a_i x^{2^i}$ of $K$, and $\mathrm{eval}(f \cdot g) = \mathrm{eval}(f) \circ \mathrm{eval}(g)$.
+
+Over $K = \F_{2^n}$, every $a \in K$ satisfies $a^{2^n} = a$, so $\tau^n - 1$ lies in the center of $K[\tau]$:
+\[
+(\tau^n - 1) g = g (\tau^n - 1) \qquad \text{for all } g \in K[\tau].
+\]
+Moreover, $\mathrm{eval}(f) \equiv 0$ on $K$ if and only if $f = A (\tau^n - 1)$ for some $A \in K[\tau]$ (by right Euclidean division by the monic central polynomial $\tau^n - 1$: any remainder of degree $< n$ corresponds to a polynomial of degree $< 2^n$ vanishing on all $2^n$ elements of $K$, hence is $0$).
+
+Finally, for any $s \ge 0$ and $f = \sum_i a_i \tau^i \in K[\tau]$, define the Frobenius inverse twist
+\[
+\Phi_s(f) = \sum_i a_i^{2^{(n - (s \bmod n)) \bmod n}} \tau^i.
+\]
+Because $(a^{2^{(n - (s \bmod n)) \bmod n}})^{2^s} = a$ for all $a \in \F_{2^n}$, we have $\deg \Phi_s(f) = \deg f$ and the exact commutation identity
+\begin{equation}\label{eq:frob-inv}
+\tau^s \cdot \Phi_s(f) = f \cdot \tau^s \qquad \text{for all } f \in K[\tau].
+\end{equation}
+
+\subsection{Right-Ore Common Multiples and Iteration}
+
+\begin{lemma}[Right-Ore common multiple]\label{lem:ore-pair}
+Let $A, B \in K[\tau]$ be nonzero over $K = \F_{2^n}$. Then there exist nonzero $C, D \in K[\tau]$ with $\deg C \le \deg A$, $\deg D \le \deg B$, and $B C = A D$.
+\end{lemma}
+
+\begin{proof}
+Let $d_A = \deg A$ and $d_B = \deg B$. Consider the $\F_2$-linear map
+\[
+(C, D) \longmapsto B C + A D
+\]
+from $\{C \in K[\tau] : \deg C \le d_A\} \times \{D \in K[\tau] : \deg D \le d_B\}$ into $\{F \in K[\tau] : \deg F \le d_A + d_B\}$. The domain has $\F_2$-dimension $(d_A + d_B + 2)n$, while the codomain has $\F_2$-dimension $(d_A + d_B + 1)n$. Hence there exists a nonzero pair $(C, D)$ with $BC + AD = 0$, i.e., $BC = AD$ in characteristic $2$. Since $K[\tau]$ is a domain and $A, B \neq 0$, neither $C$ nor $D$ can vanish.
+\end{proof}
+
+For $P \in K[\tau]$, write $P \cdot K[\tau] = \{P H : H \in K[\tau]\}$ for the principal right ideal generated by $P$. Every nonzero element $F \in P \cdot K[\tau]$ satisfies $\deg F \ge \deg P$.
+
+\begin{lemma}[Right-ideal Ore iteration]\label{lem:ore-iter}
+Let $P, A_1, B_1 \in K[\tau]$ with $A_1, B_1 \neq 0$, and let $s \ge 0$. Suppose $\tau^s A_1 + B_1 \in P \cdot K[\tau]$. Then for every integer $m \ge 1$, there exist nonzero $A_m, B_m \in K[\tau]$ such that:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+    \item $\tau^{ms} A_m + B_m \in P \cdot K[\tau]$,
+    \item $\deg A_m \le m \deg A_1$ and $\deg B_m \le m \deg B_1$, and
+    \item $\deg B_m - \deg A_m = m(\deg B_1 - \deg A_1)$ (as integers).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We induct on $m \ge 1$. The base case $m = 1$ holds with $(A_1, B_1)$. Assuming the result for $m$, put $\tilde{B}_m = \Phi_s(B_m)$, so that $\deg \tilde{B}_m = \deg B_m$ and $B_m \tau^s = \tau^s \tilde{B}_m$ by \eqref{eq:frob-inv}. Apply Lemma~\ref{lem:ore-pair} to $\tilde{B}_m$ and $A_1$ to obtain nonzero $C, D \in K[\tau]$ with
+\[
+\tilde{B}_m C = A_1 D, \qquad \deg C \le \deg A_1, \qquad \deg D \le \deg \tilde{B}_m = \deg B_m.
+\]
+Taking degrees in $\tilde{B}_m C = A_1 D$ gives the exact relation
+\begin{equation}\label{eq:ore-deg-bal}
+\deg B_m + \deg C = \deg A_1 + \deg D.
+\end{equation}
+Now set $A_{m+1} = \Phi_s(A_m) C$ and $B_{m+1} = B_1 D$. Both are nonzero because $K[\tau]$ is a domain. Since $P \cdot K[\tau]$ is a right ideal, it contains
+\begin{align*}
+(\tau^{ms} A_m + B_m)(\tau^s C) + (\tau^s A_1 + B_1) D
+&= \tau^{ms} (A_m \tau^s) C + (B_m \tau^s) C + \tau^s A_1 D + B_1 D \\
+&= \tau^{(m+1)s} \Phi_s(A_m) C + \tau^s (\tilde{B}_m C + A_1 D) + B_1 D \\
+&= \tau^{(m+1)s} A_{m+1} + B_{m+1},
+\end{align*}
+where we used \eqref{eq:frob-inv} twice and $\tilde{B}_m C + A_1 D = 0$ in characteristic $2$. For the degree bounds,
+\begin{align*}
+\deg A_{m+1} &= \deg A_m + \deg C \le m \deg A_1 + \deg A_1 = (m + 1)\deg A_1, \\
+\deg B_{m+1} &= \deg B_1 + \deg D \le \deg B_1 + m \deg B_1 = (m + 1)\deg B_1,
+\end{align*}
+and subtracting using \eqref{eq:ore-deg-bal} and the induction hypothesis gives
+\begin{align*}
+\deg B_{m+1} - \deg A_{m+1}
+&= (\deg B_1 + \deg D) - (\deg A_m + \deg C) \\
+&= (\deg B_1 - \deg A_1) + (\deg B_m - \deg A_m) = (m + 1)(\deg B_1 - \deg A_1). \qedhere
+\end{align*}
+\end{proof}
+
+We also record the standard Dirichlet pigeonhole principle on the discrete circle $\Z / n\Z$.
+
+\begin{lemma}[Dirichlet pigeonhole on $\Z/n\Z$]\label{lem:dirichlet}
+For all integers $n \ge 1$, $T \ge 1$, and $s \ge 0$, there exists $m \in \{1, \dots, T\}$ such that
+\[
+\min\bigl((ms) \bmod n,\; n - ((ms) \bmod n)\bigr) \le \lfloor n / (T + 1) \rfloor.
+\]
+\end{lemma}
+
+\begin{proof}
+Consider the $T + 1$ residues $r_j = (js) \bmod n \in \{0, \dots, n - 1\}$ for $0 \le j \le T$. If $r_i = r_j$ for some $0 \le i < j \le T$, then $m = j - i \in \{1, \dots, T\}$ satisfies $(ms) \bmod n = 0$. Otherwise, sort the $T + 1$ distinct residues as $0 \le y_0 < y_1 < \dots < y_T < n$. The $T + 1$ circular gaps $y_1 - y_0, \dots, y_T - y_{T-1}, n - (y_T - y_0)$ are positive integers summing to $n$, so at least one gap is at most $\lfloor n/(T+1) \rfloor$. Its endpoints $y_u = r_i$ and $y_v = r_j$ yield $m = |j - i| \in \{1, \dots, T\}$ with $\min((ms) \bmod n, n - ((ms) \bmod n)) \le \lfloor n/(T+1) \rfloor$.
+\end{proof}
+
+\subsection{The Short-Window Full-Rank Theorem}
+
+We now combine Lemmas~\ref{lem:ore-iter} and~\ref{lem:dirichlet} to prove that the Frobenius-shifted columns of the image-subspace polynomial $Q_U$ have full rank on every sufficiently short contiguous window.
+
+\begin{theorem}[Short-window full-rank theorem]\label{thm:short-window}
+Let $K = \F_{2^n}$, $0 < k' < n$, $m_0 = n - k'$, $r \ge 4$, $d_0 = r - 2$, and suppose $\ell, w, T \in \N$ satisfy
+\[
+d_0 \le \ell, \qquad \ell + w + 1 = k', \qquad 2r - 5 \le k', \qquad \ell \le m_0 + r - 2, \qquad T \ge 1,
+\]
+with $\gcd(m, n) = 1$ for every $1 \le m \le T$ (that is, $T < \spf(n)$), and
+\begin{equation}\label{eq:ore-ineq}
+\lfloor n/(T + 1) \rfloor + T \max(r - 3, w) + (r - 3) < k'.
+\end{equation}
+Let $U \le K$ have $\dim U = k'$, and let $Q_U(X) = \sum_{j=0}^{m_0} \beta_j X^{2^j}$ satisfy $\beta_{m_0} = 1$, $\beta_0 \neq 0$, and $Q_U(K) \subseteq U$. Extend $\beta_j = 0$ for $j > m_0$ and $j < 0$, and define column vectors $v(e) \in K^{d_0}$ by
+\[
+v(e)_u = \beta_{e - (u + 1)}^{2^{u + 1}} \qquad (0 \le u < d_0).
+\]
+Then for every contiguous window $[a_0, a_0 + \ell - 1] \subseteq [1, m_0 + r - 2]$, the vectors $\{v(e) : a_0 \le e \le a_0 + \ell - 1\}$ span $K^{d_0}$: if $\lambda \in K^{d_0}$ satisfies $\sum_{u=0}^{d_0 - 1} \lambda_u v(e)_u = 0$ for all $e \in [a_0, a_0 + \ell - 1]$, then $\lambda = 0$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that a nonzero $\lambda \in K^{d_0}$ is orthogonal to $v(e)$ for all $e \in [a_0, a_0 + \ell - 1]$. Let $u_0 = \min\{u : \lambda_u \neq 0\}$ and $u_1 = \max\{u : \lambda_u \neq 0\}$, and put $t = u_1 - u_0 \le r - 3$.
+
+\medskip
+\noindent\textbf{Step 1: Skew product $R = L_0 Q$ and its zero gap.}
+Observe that at $e = u_0 + 1$, the inner product $\sum_u \lambda_u v(e)_u$ collapses to $\lambda_{u_0} \beta_0^{2^{u_0+1}} \neq 0$, so $u_0 + 1 \notin [a_0, a_0 + \ell - 1]$. Similarly, at $e = m_0 + u_1 + 1$, it collapses to $\lambda_{u_1} \beta_{m_0}^{2^{u_1+1}} = \lambda_{u_1} \neq 0$, so $m_0 + u_1 + 1 \notin [a_0, a_0 + \ell - 1]$. Because $a_0 \ge 1$, $a_0 + \ell - 1 \le m_0 + r - 2$, and $\ell \ge d_0$, this forces $u_0 + 1 < a_0$ and $a_0 + \ell - 1 < m_0 + u_1 + 1$.
+
+Define $\mu_s = \lambda_{u_0 + s}^{2^{(n - ((u_0 + 1) \bmod n)) \bmod n}}$ for $0 \le s \le t$, and form the skew polynomials
+\[
+L_0(\tau) = \sum_{s=0}^{t} \mu_s \tau^s, \qquad Q(\tau) = \sum_{j=0}^{m_0} \beta_j \tau^j, \qquad R(\tau) = L_0(\tau) Q(\tau) \in K[\tau].
+\]
+Then $\deg L_0 = t$ (as $\mu_0 \neq 0, \mu_t \neq 0$), $\deg Q = m_0$, $\deg R = m_0 + t$, and $R_0 = \mu_0 \beta_0 \neq 0$. Moreover, for every $d$ in the shifted window $[w_L, w_R] := [a_0 - (u_0 + 1), a_0 + \ell - 1 - (u_0 + 1)]$, raising the $d$-th coefficient $R_d = \sum_{s=0}^{t} \mu_s \beta_{d - s}^{2^s}$ to the power $2^{u_0 + 1}$ gives
+\[
+R_d^{2^{u_0 + 1}} = \sum_{s=0}^{t} \lambda_{u_0 + s} \beta_{d - s}^{2^{u_0 + 1 + s}} = \sum_{u=0}^{d_0 - 1} \lambda_u v(d + u_0 + 1)_u = 0,
+\]
+because $d + u_0 + 1 \in [a_0, a_0 + \ell - 1]$. Hence $R_d = 0$ for all $d \in [w_L, w_R]$. Note that $1 \le w_L \le w_R < m_0 + t$ and $w_R - w_L + 1 = \ell$. Let $a = \max\{i < w_L : R_i \neq 0\}$ and $b = \min\{i > w_R : R_i \neq 0\}$. Both exist (since $R_0 \neq 0$ and $R_{m_0 + t} \neq 0$), and $R_i = 0$ for all $a < i < b$, with $b - a \ge \ell + 1$ and $b \le m_0 + t < n$ (using $t \le r - 3$ and $2r - 5 \le k'$).
+
+\medskip
+\noindent\textbf{Step 2: Passing to $U' = L_0(U)$ and deriving the right-ideal congruence.}
+Set $U' = \mathrm{eval}(L_0)(U) \le K$ and $d' = \dim_{\F_2} U'$. Since $\mathrm{eval}(L_0)$ is a polynomial of degree $2^t$, its kernel has cardinality at most $2^t$ (dimension at most $t$), so $k' - t \le d' \le k'$. Notice $d' > 0$ and $d' < n$. Let $P_{U'} \in K[\tau]$ be the monic skew polynomial of degree $d'$ whose kernel is $U'$ (from the proof of Lemma~\ref{lem:gap-lemma}). By Lemma~\ref{lem:gap-lemma} applied to $U'$, there is a monic $Q_{U'} \in K[\tau]$ of degree $n - d'$ with $P_{U'} Q_{U'} = \tau^n - 1$, so $\tau^n - 1 \in P_{U'} \cdot K[\tau]$ and hence $\tau^{nq} + 1 \in P_{U'} \cdot K[\tau]$ for every integer $q \ge 0$ (by induction on $q$, writing $\tau^{n(q+1)} + 1 = (\tau^n - 1)\tau^{nq} + (\tau^{nq} + 1)$ in characteristic $2$).
+
+For every $x \in K$, $\mathrm{eval}(R)(x) = \mathrm{eval}(L_0)(Q_U(x)) \in U' = \ker(\mathrm{eval}(P_{U'}))$, so $\mathrm{eval}(P_{U'} R) \equiv 0$ on $K$. Therefore there exists a nonzero $A \in K[\tau]$ such that
+\begin{equation}\label{eq:PU-R}
+P_{U'} R = A (\tau^n - 1).
+\end{equation}
+Comparing degrees gives $t_0 := \deg A = d' + (m_0 + t) - n = d' + t - k' \le t \le r - 3$.
+
+Split $R$ across its zero gap $(a, b)$ as $R = R_{\mathrm{lo}} + R_{\mathrm{hi}} \tau^b$, where $\deg R_{\mathrm{lo}} = a$. Put $s = n - b \ge 1$ and $B_1 = A \tau^s + P_{U'} R_{\mathrm{hi}}$. Substituting $R = R_{\mathrm{lo}} + R_{\mathrm{hi}} \tau^b$ into \eqref{eq:PU-R} in characteristic $2$ gives
+\begin{equation}\label{eq:Plo-A}
+P_{U'} R_{\mathrm{lo}} + A = B_1 \tau^b.
+\end{equation}
+Since $d' \ge k' - t \ge k' - (r - 3) > r - 3 \ge t_0$ (using $2r - 5 \le k'$), we have $t_0 < d' + a = \deg(P_{U'} R_{\mathrm{lo}})$. Hence $\deg(P_{U'} R_{\mathrm{lo}} + A) = d' + a$, which implies $b \le d' + a$, $B_1 \neq 0$, and
+\[
+w_0 := \deg B_1 = d' + a - b \le k' - (\ell + 1) = w.
+\]
+Multiply $P_{U'} R_{\mathrm{lo}} = A + B_1 \tau^b$ on the right by $\tau^s$ and add $(\tau^n - 1) B_1 = B_1(\tau^n - 1) = B_1 \tau^n + B_1$. Using $b + s = n$, the $B_1 \tau^n$ terms cancel and we obtain
+\[
+A \tau^s + B_1 = P_{U'} R_{\mathrm{lo}} \tau^s + (\tau^n - 1) B_1 \in P_{U'} \cdot K[\tau].
+\]
+Setting $A_1 = \Phi_s(A)$ (so $A_1 \neq 0$, $\deg A_1 = t_0$, and $\tau^s A_1 = A \tau^s$ by \eqref{eq:frob-inv}), we arrive at
+\[
+\tau^s A_1 + B_1 \in P_{U'} \cdot K[\tau].
+\]
+Compute the integer $\Delta = s + t_0 - w_0$:
+\[
+\Delta = (n - b) + (d' + t - k') - (d' + a - b) = m_0 + t - a.
+\]
+Since $b \le m_0 + t$ and $b - a \ge \ell + 1 \ge 3$, we have $\Delta \ge 2$. Since $m_0 + t \le n - k' + (r - 3)$ and $k' \ge 2r - 5 \ge r - 1$ (as $r \ge 4$), we have $\Delta \le n - 2$. Thus
+\begin{equation}\label{eq:delta-bounds}
+2 \le \Delta \le n - 2.
+\end{equation}
+
+\medskip
+\noindent\textbf{Step 3: Ore iteration, Dirichlet pigeonhole, and degree contradiction.}
+By Lemma~\ref{lem:dirichlet}, choose $m \in \{1, \dots, T\}$ such that $\min(r_m, n - r_m) \le \lfloor n / (T + 1) \rfloor$, where $ms = n q_m + r_m$ with $0 \le r_m < n$. By Lemma~\ref{lem:ore-iter}, there exist nonzero $A_m, B_m \in K[\tau]$ such that $\tau^{ms} A_m + B_m \in P_{U'} \cdot K[\tau]$, $\deg A_m \le m t_0$, $\deg B_m \le m w_0$, and $\deg B_m - \deg A_m = m(w_0 - t_0)$. Adding $(\tau^{n q_m} + 1) \tau^{r_m} A_m \in P_{U'} \cdot K[\tau]$ cancels $\tau^{ms} A_m$ and yields
+\[
+F_m := \tau^{r_m} A_m + B_m \in P_{U'} \cdot K[\tau].
+\]
+Observe that $m t_0, m w_0 \le T \max(r - 3, w)$.
+
+\emph{Case A: $r_m \le \lfloor n/(T+1) \rfloor$.}
+If $F_m = 0$, then $\tau^{r_m} A_m = B_m$, so $r_m = \deg B_m - \deg A_m = m(w_0 - t_0)$, whence
+\[
+m \Delta = ms + m(t_0 - w_0) = n q_m + r_m - r_m = n q_m.
+\]
+Thus $n \mid m \Delta$. Since $\gcd(m, n) = 1$, this forces $n \mid \Delta$, contradicting \eqref{eq:delta-bounds}. Hence $F_m \neq 0$, so
+\[
+k' - (r - 3) \le d' = \deg P_{U'} \le \deg F_m \le \max(r_m + m t_0, m w_0) \le \lfloor n/(T+1) \rfloor + T \max(r - 3, w),
+\]
+contradicting \eqref{eq:ore-ineq}.
+
+\emph{Case B: $n - r_m \le \lfloor n/(T+1) \rfloor$.}
+Set $\tilde{A}_m = \Phi_{n - r_m}(A_m)$ (so $\deg \tilde{A}_m = \deg A_m$ and $\tau^{n - r_m} \tilde{A}_m = A_m \tau^{n - r_m}$). Then $P_{U'} \cdot K[\tau]$ contains
+\[
+G_m := F_m \tau^{n - r_m} + (\tau^n - 1) \tilde{A}_m = \tilde{A}_m + B_m \tau^{n - r_m}.
+\]
+If $G_m = 0$, then $\tilde{A}_m = B_m \tau^{n - r_m}$, so $\deg A_m = \deg B_m + (n - r_m)$, giving $n - r_m = m(t_0 - w_0)$ and hence $m \Delta = ms + (n - r_m) = n(q_m + 1)$, which again contradicts $\gcd(m, n) = 1$ and \eqref{eq:delta-bounds}. Therefore $G_m \neq 0$, so
+\[
+k' - (r - 3) \le d' \le \deg G_m \le \max(m t_0, m w_0 + (n - r_m)) \le \lfloor n/(T+1) \rfloor + T \max(r - 3, w),
+\]
+again contradicting \eqref{eq:ore-ineq}.
+\end{proof}
+
+\section{General-Degree Trace Monomials and Main Lower Bounds}\label{sec:general}
+
+We now connect Theorem~\ref{thm:short-window} to directional degree resistance of the trace monomial $\Tr_{\F_{2^n}/\F_2}(x^{2^{r+1}-1})$ via three short ingredients: a greedy sliding-window basis bridge, the general Lucas telescoping identity, and the characteristic-$2$ identity $\perm = \det$.
+
+\begin{lemma}[Greedy sliding-window basis bridge]\label{lem:greedy-bridge}
+Let $0 < k' < n$, $m_0 = n - k'$, $r \ge 4$, $d_0 = r - 2$, and suppose $\ell, w \in \N$ satisfy
+\[
+r - 1 \le w, \qquad d_0 \le \ell, \qquad \ell + w + 1 = k', \qquad \ell \le m_0 + r - 2,
+\]
+and the sliding-window bridge inequality
+\begin{equation}\label{eq:bridge}
+n + 2r - 1 \le 2k' + (r - 2)(w + 2 - r).
+\end{equation}
+Let $v : \N \to K^{d_0}$ be a sequence of column vectors such that for every contiguous window $[a_0, a_0 + \ell - 1] \subseteq [1, m_0 + r - 2]$, the vectors $\{v(e) : a_0 \le e \le a_0 + \ell - 1\}$ span $K^{d_0}$. Then there exist integers $1 \le e_0 < e_1 < \dots < e_{d_0 - 1} \le m_0 + r - 2$ such that:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+    \item every consecutive gap in the extended chain $0 < e_0 < e_1 < \dots < e_{d_0 - 1} < m_0 + r - 1$ is at most $k' - r$, and
+    \item the $d_0 \times d_0$ matrix $M_{u, t} = v(e_t)_u$ satisfies $\det(M) \neq 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Put $s_{\mathrm{step}} = k' - r$ and $\delta = w + 2 - r \ge 1$. Notice that $\delta + \ell - 1 = (w + 2 - r) + (k' - w - 1) - 1 = k' - r = s_{\mathrm{step}}$. Because every valid window $[a_0, a_0 + \ell - 1]$ spans $K^{d_0}$, any proper subspace $S \subsetneq K^{d_0}$ misses at least one $v(e)$ with $e \in [a_0, a_0 + \ell - 1]$.
+
+We build a subset $E \subseteq [1, m_0 + r - 2]$ of cardinality $k$ inductively for $k = 0, 1, \dots, d_0$, maintaining three invariants (with the convention $\max \emptyset = 0$):
+\begin{itemize}[leftmargin=2em]
+    \item $|E| = k$ and $\{v(x) : x \in E\}$ is linearly independent over $K$,
+    \item for every $y \in E$, there exists $x \in E \cup \{0\}$ with $x < y$ and $y - x \le s_{\mathrm{step}}$, and
+    \item either $(m_0 + r - 1) - \max E \le s_{\mathrm{step}}$ or $\max E \ge k \delta$.
+\end{itemize}
+For $k = 0$, $E = \emptyset$ satisfies all invariants. Given $E$ of size $k < d_0$, let $S = \operatorname{span}_K\{v(x) : x \in E\}$, which has dimension $k < d_0$, and set $M_E = \max(E \cup \{0\})$.
+\begin{itemize}[leftmargin=2em]
+    \item If $(m_0 + r - 1) - M_E \le s_{\mathrm{step}}$ already holds, pick $e_{\mathrm{new}} \in [1, \ell]$ with $v(e_{\mathrm{new}}) \notin S$. Then $e_{\mathrm{new}} \notin E$, inserting $e_{\mathrm{new}}$ preserves linear independence, $e_{\mathrm{new}} - 0 \le \ell \le k' - r = s_{\mathrm{step}}$ (using $w \ge r - 1$), and $(m_0 + r - 1) - \max(E \cup \{e_{\mathrm{new}}\}) \le (m_0 + r - 1) - M_E \le s_{\mathrm{step}}$.
+    \item Otherwise $(m_0 + r - 1) - M_E > s_{\mathrm{step}} = \delta + \ell - 1$, so the window $[M_E + \delta, M_E + \delta + \ell - 1]$ lies inside $[1, m_0 + r - 2]$. Pick $e_{\mathrm{new}}$ in this window with $v(e_{\mathrm{new}}) \notin S$. Then $e_{\mathrm{new}} > M_E$ (so $e_{\mathrm{new}} \notin E$), $e_{\mathrm{new}} - M_E \le \delta + \ell - 1 = s_{\mathrm{step}}$, and $\max(E \cup \{e_{\mathrm{new}}\}) = e_{\mathrm{new}} \ge M_E + \delta \ge (k + 1)\delta$.
+\end{itemize}
+At $k = d_0$, sort $E$ as $e_0 < e_1 < \dots < e_{d_0 - 1}$. Linear independence of $\{v(e_t)\}$ gives $\det(M) \neq 0$. The second invariant guarantees that $e_0 \le s_{\mathrm{step}}$ and $e_{t+1} - e_t \le s_{\mathrm{step}}$ for all $0 \le t < d_0 - 1$ (any $x \in E \cup \{0\}$ with $x < e_{t+1}$ satisfies $x \le e_t$, so $e_{t+1} - e_t \le e_{t+1} - x \le s_{\mathrm{step}}$). Finally, by the third invariant, either $(m_0 + r - 1) - e_{d_0 - 1} \le s_{\mathrm{step}}$ holds directly, or $e_{d_0 - 1} \ge d_0 \delta = (r - 2)(w + 2 - r)$, in which case \eqref{eq:bridge} implies
+\[
+(m_0 + r - 1) - e_{d_0 - 1} \le (n - k' + r - 1) - (n + 2r - 1 - 2k') = k' - r = s_{\mathrm{step}}. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[General Lucas telescoping]\label{lem:lucas-gen}
+Over any field $K$ of characteristic $2$, for every integer $d \ge 1$ and every $z \in K$,
+\[
+(z + 1)^{2^d - 1} + z^{2^d - 1} = \sum_{u=0}^{d - 1} (z^2 + z)^{2^u - 1}.
+\]
+\end{lemma}
+
+\begin{proof}
+We induct on $d \ge 1$. For $d = 1$, $(z + 1)^1 + z^1 = 1 = (z^2 + z)^0$. For the inductive step from $d$ to $d + 1$, write $S_d = (z + 1)^{2^d - 1} + z^{2^d - 1}$. In characteristic $2$, we have $(z + 1)^{2^d} + z^{2^d} = 1$, so expanding the product and cancelling the cross terms gives
+\begin{align*}
+(z + 1)^{2^{d+1} - 1} + z^{2^{d+1} - 1}
+&= \bigl((z+1)^{2^d} + z^{2^d}\bigr) S_d + z^{2^d}(z+1)^{2^d - 1} + (z+1)^{2^d} z^{2^d - 1} \\
+&= 1 \cdot S_d + z^{2^d - 1}(z+1)^{2^d - 1} \bigl(z + (z + 1)\bigr) \\
+&= S_d + \bigl(z(z + 1)\bigr)^{2^d - 1} = S_d + (z^2 + z)^{2^d - 1}.
+\end{align*}
+By the induction hypothesis, $S_d + (z^2 + z)^{2^d - 1} = \sum_{u=0}^{d} (z^2 + z)^{2^u - 1}$.
+\end{proof}
+
+We now state and prove the master general-degree theorem.
+
+\begin{theorem}[Master directional degree-resistance theorem]\label{thm:master-ore}
+Let $n, k', r, \ell, w, T \in \N$ satisfy all hypotheses of Theorem~\ref{thm:short-window} and Lemma~\ref{lem:greedy-bridge}:
+\begin{itemize}[leftmargin=2em]
+    \item $4 \le r$, $r - 1 \le w$, $r - 2 \le \ell$, $\ell + w + 1 = k'$, $2r - 5 \le k' < n$, $\ell \le (n - k') + r - 2$,
+    \item $T \ge 1$ and $\gcd(m, n) = 1$ for all $1 \le m \le T$,
+    \item $\lfloor n/(T+1) \rfloor + T \max(r - 3, w) + (r - 3) < k'$, and
+    \item $n + 2r - 1 \le 2k' + (r - 2)(w + 2 - r)$.
+\end{itemize}
+Then the single trace monomial $f(x) = \Tr_{\F_{2^n}/\F_2}(x^{2^{r+1} - 1})$ on $K = \F_{2^n}$ is $(k' + 1, r - 1)$-directional degree-resistant.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that on some affine subspace $a + W \subseteq K$ with $\dim W \ge k' + 1$ and nonzero $h \in W$, the directional derivative $D_h f(a + w)$ equals a sum $\sum_{i=1}^{N} \prod_{j=1}^{k_i} (\ell_{i,j}(w) + c_{i,j})$ with every $k_i \le r - 1$.
+
+Exactly as in the proof of Theorem~\ref{thm:tr15-res}, rescale $W' = h^{-1} W$, apply $L_1(z) = z^2 + z$ to obtain a $k'$-dimensional subspace $U \le L_1(W')$, construct the surjective linearized polynomial $Q_U(X) = \sum_{j=0}^{m_0} \beta_j X^{2^j}$ ($m_0 = n - k'$) onto $U$ via Lemma~\ref{lem:gap-lemma}, and choose an $\F_2$-linear section $\sigma : U \to W$ of $w \mapsto L_1(h^{-1} w)$. Represent each linear functional $x \mapsto \ell_{i,j}(\sigma(Q_U(x)))$ as $\Tr(a_{i,j} x)$ with $a_{i,j} \in K$. Put $z_0 = h^{-1} a$, $u_0 = L_1(z_0)$, and $c = h^{2^{r+1} - 1} \neq 0$. Evaluating Lemma~\ref{lem:lucas-gen} (at $d = r + 1$) on $w = \sigma(Q_U(x))$ yields, for every $x \in K$,
+\begin{equation}\label{eq:master-pt}
+\Tr\Biggl(c \sum_{u=0}^{r} (u_0 + Q_U(x))^{2^u - 1}\Biggr) = \sum_{i=1}^{N} \prod_{j=1}^{k_i} \bigl(\Tr(a_{i,j} x) + c_{i,j}\bigr).
+\end{equation}
+
+Observe that the reduced product $p \star q$ (multiplying two polynomials and replacing each $X^e$ by $X^{\mathrm{red}_n(e)}$) preserves evaluation on $K$, keeps degree $< 2^n$, and satisfies $w_2(\mathrm{red}_n(e_1 + e_2)) \le w_2(e_1) + w_2(e_2)$ (binary carry only decreases Hamming weight). Because every linear trace $\Tr(a_{i,j} x) + c_{i,j}$ and every Frobenius iterate $Q_U(x)^{2^b}$ has binary weight at most $1$ after reduction modulo $X^{2^n} - X$:
+\begin{itemize}[leftmargin=2em]
+    \item each product on the right-hand side of \eqref{eq:master-pt} has $k_i \le r - 1$ factors, hence reduces to a polynomial with all exponents of binary weight at most $r - 1$.
+    \item for every $u < r$, expanding $(u_0 + Q_U(x))^{2^u - 1} = \prod_{b=0}^{u-1}(u_0^{2^b} + Q_U(x)^{2^b})$ produces products of at most $u \le r - 1$ Frobenius powers of $Q_U(x)$, hence reduces to binary weight at most $r - 1$.
+    \item for $u = r$, expanding $(u_0 + Q_U(x))^{2^r - 1} = Q_U(x)^{2^r - 1} + \sum_{S \subsetneq \{0,\dots,r-1\}} \bigl(\prod_{b \notin S} u_0^{2^b}\bigr)\bigl(\prod_{b \in S} Q_U(x)^{2^b}\bigr)$ leaves only proper subproducts with $|S| \le r - 1$ besides the leading term $Q_U(x)^{2^r - 1}$.
+\end{itemize}
+Moving all terms of binary weight at most $r - 1$ to the right-hand side gives a polynomial $G_{\mathrm{tot}} \in K[X]$ of degree $< 2^n$ with $[X^D] G_{\mathrm{tot}} = 0$ for every $D$ with $w_2(D) \ge r$, agreeing on all of $K$ with the reduced expansion of $\Tr(c Q_U(x)^{2^r - 1})$:
+\[
+F_{\mathrm{red}}(X) = \sum_{i=0}^{n-1} \sum_{j \in \{0,\dots,m_0\}^r} c^{2^i} \Biggl(\prod_{u=0}^{r-1} \beta_{j_u}^{2^{u+i}}\Biggr) X^{\mathrm{red}_n\bigl(\sum_{u=0}^{r-1} 2^{(j_u + u + i) \bmod n}\bigr)}.
+\]
+Since both polynomials have degree $< 2^n$ and agree on all $2^n$ points of $K$, we have $F_{\mathrm{red}} = G_{\mathrm{tot}}$ in $K[X]$.
+
+Now apply Theorem~\ref{thm:short-window} and Lemma~\ref{lem:greedy-bridge} to the columns $v(e)_u = \beta_{e - (u+1)}^{2^{u+1}}$ ($0 \le u < d_0 = r - 2$). We obtain $1 \le e_0 < \dots < e_{d_0 - 1} \le m_0 + r - 2$ such that the extended strictly increasing sequence
+\[
+E = (E_0, E_1, \dots, E_{r-1}) := (0, e_0, \dots, e_{d_0 - 1}, m_0 + r - 1)
+\]
+has every consecutive gap $E_{t+1} - E_t \le k' - r$, and the matrix $M_{u, t} = v(e_t)_u$ has $\det(M) \neq 0$. Note $E_{r-1} = m_0 + r - 1 = n - (k' - r + 1) < n$ because $k' \ge 2r - 5 \ge r$. Set $D = \sum_{t=0}^{r-1} 2^{E_t}$, which has binary weight $w_2(D) = r$. Thus $[X^D] F_{\mathrm{red}} = [X^D] G_{\mathrm{tot}} = 0$.
+
+We compute $[X^D] F_{\mathrm{red}}$ directly. Since $r < n$ and $E_0, \dots, E_{r-1}$ are pairwise distinct in $\{0, \dots, n-1\}$, the carry-free uniqueness lemma for binary weight $r$ implies that a tuple $(i, j)$ hits $D$ if and only if
+\[
+\{(j_u + u + i) \bmod n : 0 \le u < r\} = \{E_0, \dots, E_{r-1}\}.
+\]
+We claim that no shift $i \in \{1, \dots, n-1\}$ can satisfy this equality. Indeed, if $(i, j)$ satisfies it, then for every $t \in \{0, \dots, r-1\}$ there is $u$ with $(E_t - i) \bmod n = j_u + u \le m_0 + r - 1$:
+\begin{itemize}[leftmargin=2em]
+    \item if $i \ge m_0 + r$, then $(E_{r-1} - i) \bmod n = m_0 + r - 1 + n - i \ge m_0 + r > m_0 + r - 1$, which is impossible.
+    \item if $1 \le i \le m_0 + r - 1$, let $t_0$ be the largest index with $E_{t_0} < i$. Then $t_0 < r - 1$ (since $E_{r-1} = m_0 + r - 1 \ge i$) and $E_{t_0 + 1} \ge i$, so $i - E_{t_0} \le E_{t_0 + 1} - E_{t_0} \le k' - r$. Hence $(E_{t_0} - i) \bmod n = n - (i - E_{t_0}) \ge n - (k' - r) = m_0 + r > m_0 + r - 1$, again impossible.
+\end{itemize}
+Thus only $i = 0$ survives. At $i = 0$, every $j_u + u \le m_0 + r - 1 < n$ requires no modular wraparound, so $\{j_u + u : 0 \le u < r\} = \{0, e_0, \dots, e_{d_0 - 1}, m_0 + r - 1\}$. The value $0$ forces $j_0 = 0$, and the maximum value $m_0 + r - 1$ forces $j_{r-1} = m_0$. The remaining indices $u \in \{1, \dots, r - 2\}$ must biject onto $\{e_0, \dots, e_{d_0 - 1}\}$ via $j_{u} + u = e_{\sigma^{-1}(u-1)}$ for a permutation $\sigma \in S_{d_0}$. Recalling $\beta_{m_0} = 1$, we obtain
+\[
+[X^D] F_{\mathrm{red}} = c \beta_0 \sum_{\sigma \in S_{d_0}} \prod_{t=0}^{d_0 - 1} \beta_{e_t - (\sigma(t) + 1)}^{2^{\sigma(t) + 1}} = c \beta_0 \sum_{\sigma \in S_{d_0}} \prod_{t=0}^{d_0 - 1} M_{\sigma(t), t} = c \beta_0 \cdot \perm(M).
+\]
+In characteristic $2$, $-1 = 1$, so $\perm(M) = \det(M)$. Therefore $[X^D] F_{\mathrm{red}} = c \beta_0 \det(M) \neq 0$, contradicting $[X^D] F_{\mathrm{red}} = 0$.
+\end{proof}
+
+We now derive Theorems~\ref{thm:intro-prime} and~\ref{thm:intro-const} as explicit instantiations of Theorem~\ref{thm:master-ore}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:intro-prime}]
+Let $n \ge 1024$ be prime, and put $r = \lfloor \sqrt{n} \rfloor \ge 32$, $w = 2r + 4$, $T = \lfloor \sqrt{n/w} \rfloor$, and $S = \lfloor \sqrt{nw} \rfloor$. Since $n \ge 1024$ and $r^2 \le n < (r + 1)^2$, we have $9w = 18r + 36 \le r^2 \le n$, so $n/w \ge 9$ and $T \ge 3$.
+
+We first bound both $\lfloor n/(T+1) \rfloor$ and $Tw$ by $S$:
+\begin{itemize}[leftmargin=2em]
+    \item $(Tw)^2 = T^2 w^2 \le \lfloor n/w \rfloor w^2 \le nw$, so $Tw \le S$.
+    \item Since $\lfloor n/w \rfloor < (T + 1)^2$, we have $n < (T + 1)^2 w$, and hence $\lfloor n/(T+1) \rfloor^2 (T+1)^2 \le n^2 \le n(T+1)^2 w$, which gives $\lfloor n/(T+1) \rfloor \le S$.
+\end{itemize}
+Putting $k' = \lfloor n/(T+1) \rfloor + Tw + r - 2$ and $k_n = k' + 1 = \lfloor n/(T+1) \rfloor + Tw + r - 1$, we immediately obtain part~(a):
+\[
+k_n \le 2S + r = 2\lfloor \sqrt{n(2\lfloor \sqrt{n} \rfloor + 4)} \rfloor + \lfloor \sqrt{n} \rfloor.
+\]
+Furthermore, $16 S^2 \le 16nw = n(32r + 64) \le n(n + 2r + 14) \le (n + r + 7)^2$ (using $r \ge 32$ and $r^2 \le n$), so $4S \le n + r + 7$. Thus $2k' \le 4S + 2r - 4 \le n + 3r + 3 < 2n$, whence $k' < n$.
+
+Set $\ell = k' - w - 1$. Since $T \ge 3$, $k' \ge 3w + r - 2 = 7r + 10$, which verifies $\ell \ge r - 2$, $2r - 5 \le k'$, and $\ell \le (n - k') + r - 2$ (as $2k' \le n + 3r + 3 < n + w + r - 1$). Because $n$ is prime and $T \le \lfloor n/w \rfloor < n$, we have $\gcd(m, n) = 1$ for every $1 \le m \le T$. Since $\max(r - 3, w) = w$, the Ore inequality
+\[
+\lfloor n/(T+1) \rfloor + T w + (r - 3) = k' - 1 < k'
+\]
+holds automatically. For the sliding-window bridge \eqref{eq:bridge}, since $w + 2 - r = r + 6$ and $n \le r^2 + 2r$,
+\[
+2k' + (r - 2)(w + 2 - r) = 2k' + r^2 + 4r - 12 \ge 12 + n + 2r - 12 = n + 2r > n + 2r - 1.
+\]
+Hence Theorem~\ref{thm:master-ore} proves part~(b): $f_n$ is $(k_n, r - 1)$-directional degree-resistant. Part~(c) follows immediately from Theorem~\ref{thm:dd-mc}, and part~(d) follows from Theorem~\ref{thm:depth-D-sink} because $(k_n, r - 1)$-directional degree resistance implies $(k_n, 2^{D-1})$-directional degree resistance whenever $2^{D-1} \le r - 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:intro-const}]
+Fix $M \ge 1$ and define $T = 2M + 2 \ge 4$, $r = T(T+1) + 4 \ge 24$, $d = r + 1$, $B = T(r+3) + r$, $P = T!$, and $C_0(M) = 10B + 2P$. For any integer $n \ge C_0(M)$, put
+\[
+n' = \left\lfloor \frac{n - 1}{P} \right\rfloor P + 1.
+\]
+Then $n' \le n < n' + P$, so $n' \ge n - P \ge 10B + P > 10B$. Moreover, $n' \equiv 1 \pmod{T!}$, so every $1 \le m \le T$ divides $n' - 1$ and therefore satisfies $\gcd(m, n') = 1$.
+
+Set $w = \lfloor n'/(r - 2) \rfloor + r + 3$, $k' = \lfloor n'/(T+1) \rfloor + Tw + r - 2$, and $\ell = k' - w - 1$. Since $T(T + 1) \le r - 2$, we have
+\[
+T \left\lfloor \frac{n'}{r - 2} \right\rfloor (T + 1) \le \left\lfloor \frac{n'}{r - 2} \right\rfloor (r - 2) \le n',
+\]
+so $T \lfloor n'/(r - 2) \rfloor \le \lfloor n'/(T+1) \rfloor$. Consequently,
+\begin{equation}\label{eq:const-k-ub}
+k' + 1 \le 2 \left\lfloor \frac{n'}{T + 1} \right\rfloor + T(r + 3) + r = 2 \left\lfloor \frac{n'}{T + 1} \right\rfloor + B.
+\end{equation}
+Since $T + 1 \ge 5$ and $10B \le n'$, we obtain $2k' \le 4\lfloor n'/5 \rfloor + 2B \le n'$, so $k' < n'$. Together with $T \ge 4$ (so $k' \ge 4w + r - 2$), this immediately verifies $w \ge r - 1$, $\ell \ge r - 2$, $2r - 5 \le k'$, $\ell \le (n' - k') + r - 2$, and the Ore inequality $\lfloor n'/(T+1) \rfloor + Tw + (r - 3) = k' - 1 < k'$. For the bridge inequality \eqref{eq:bridge}, $w + 2 - r = \lfloor n'/(r-2) \rfloor + 5$, so
+\[
+(r - 2)(w + 2 - r) = (r - 2)\left\lfloor \frac{n'}{r - 2} \right\rfloor + 5(r - 2) > (n' - (r - 2)) + 5r - 10 = n' + 4r - 8 \ge n' + 2r - 1.
+\]
+Hence Theorem~\ref{thm:master-ore} shows that $g(y) = \Tr_{\F_{2^{n'}}/\F_2}(y^{2^d - 1})$ is $(k' + 1, r - 1)$-directional degree-resistant on $\F_{2^{n'}}$.
+
+Fix an $\F_2$-linear isomorphism $e : \F_{2^{n'}} \xrightarrow{\sim} \F_2^{n'}$ and let $f_{n,M}(x) = g(e^{-1}(x_1, \dots, x_{n'}))$. Restricting any circuit $C$ of size $s$ computing $f_{n,M}$ on $\F_2^n$ to the zero-padded subspace $\{x \in \F_2^n : x_i = 0 \text{ for } i > n'\}$ produces a circuit $C'$ of size $s$ computing $g$ on $\F_{2^{n'}}$. By Theorem~\ref{thm:dd-mc}, $3n' \le 2(s + k' + 1)$.
+
+Multiplying \eqref{eq:const-k-ub} by $M$ and using $2M < 2M + 3 = T + 1$ gives
+\[
+M(k' + 1) \le 2M \left\lfloor \frac{n'}{T + 1} \right\rfloor + MB \le n' + MB.
+\]
+Therefore $3Mn' \le 2Ms + 2M(k' + 1) \le 2Ms + 2n' + 2MB$, i.e., $(3M - 2)n' \le 2Ms + 2MB$. Finally, transferring from $n'$ to $n < n' + P$ gives
+\begin{align*}
+(3M - 2)n &\le (3M - 2)n' + (3M - 2)P \\
+&\le 2Ms + 2MB + 3MP \le 2Ms + 2M(10B + 2P) = 2Ms + 2MC_0(M). \qedhere
+\end{align*}
+\end{proof}
+
+\section{Lean 4 Formalization and Open Problems}\label{sec:lean}
+
+All definitions, lemmas, and theorems in Sections~\ref{sec:circuits} to~\ref{sec:general} have been formally verified in Lean~4.33.1 with Mathlib \cite{MouraUllrich21} in a standalone library \texttt{TraceMonomialMC} consisting of two files:
+\begin{itemize}[leftmargin=2em]
+    \item \texttt{TraceMonomialMC/QuarticTraceLowerBound.lean} (3,314 lines): circuits, $2$-point affine restriction, directional disperser and arbitrary-depth sink-gate lower bounds, cyclic-gap uniqueness, subspace polynomials and the Gap Lemma, $\Tr(x^{15})$ lower bounds, and the degree-$3$ sharpness wall.
+    \item \texttt{TraceMonomialMC/GeneralDegreeOreLowerBound.lean} (4,554 lines): the skew polynomial ring $K[\tau]$, right-Ore common multiples, right-ideal Ore iteration, Dirichlet pigeonhole, the Short-Window Full-Rank Theorem, greedy sliding-window basis selection, characteristic-$2$ $\perm = \det$, general Lucas telescoping, the master directional degree-resistance theorem, the depth-$D$ sink-gate theorem, and the prime-$n$ and constant-degree lower bounds.
+\end{itemize}
+Table~\ref{tab:lean-map} records the correspondence between the mathematical statements in this paper and the Lean declarations verified in \texttt{VerifyAxioms.lean}. Every declaration compiles with zero \texttt{sorry} and zero warnings, and \texttt{\#print axioms} confirms that every theorem uses only Lean's standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper result & Ns. & Lean 4 declaration \\
+\midrule
+Lemma~\ref{lem:two-point} ($2$-point restriction) & Q & \texttt{AndXorCircuit.two\_point\_affine\_restriction} \\
+Theorem~\ref{thm:dd-mc} (disperser bound) & Q & \texttt{AndXorCircuit.directional\_disperser\_mc\_lower\_bound} \\
+Theorem~\ref{thm:sink-mc} (arbitrary-depth sinks) & Q & \texttt{AndXorCircuit.sink\_gate\_mc\_lower\_bound} \\
+Theorem~\ref{thm:depth-D-sink} (depth-$D$ sinks) & O & \texttt{depth\_D\_sink\_gate\_mc\_lower\_bound} \\
+Lemma~\ref{lem:quad-const} (quadratic constancy) & Q & \texttt{quad\_exists\_const\_affine\_subspace} \\
+Theorem~\ref{thm:deg3-wall} (degree-$3$ wall) & Q & \texttt{cubic\_not\_directionalDisperser} \\
+Corollary~\ref{cor:deg3-cap} (cubic $n-1$ cap) & Q & \texttt{cubic\_directional\_disperser\_capped\_at\_n\_sub\_one} \\
+Lemma~\ref{lem:gap-lemma} (Gap Lemma) & Q & \texttt{exists\_surjective\_linPoly\_with\_gap} \\
+Theorem~\ref{thm:cyclic-gap} (cyclic-gap triple) & Q & \texttt{cyclic\_gap\_unique\_weight3\_triple} \\
+Theorem~\ref{thm:tr15-res} ($\Tr(x^{15})$ resistance) & Q & \texttt{tr15\_isDirectionalAffineResistant} \\
+Theorem~\ref{thm:intro-quartic} (odd $n$, $\frac{11}{10}n$) & Q & \texttt{tr15\_multiplicative\_complexity\_ge\_eleven\_tenths} \\
+Theorem~\ref{thm:intro-quartic} (sink bound) & Q & \texttt{tr15\_sink\_gate\_lower\_bound} \\
+Theorem~\ref{thm:intro-quartic} (all $n \ge 33$) & Q & \texttt{tr15\_all\_n\_ge\_33\_lower\_bound} \\
+Lemma~\ref{lem:ore-iter} (Ore iteration) & O & \texttt{rightIdeal\_ore\_iteration} \\
+Theorem~\ref{thm:short-window} (short window) & O & \texttt{short\_window\_full\_rank} \\
+Lemma~\ref{lem:greedy-bridge} (greedy bridge) & O & \texttt{greedy\_sliding\_window\_basis} \\
+Theorem~\ref{thm:master-ore} (master resistance) & O & \texttt{tr\_mersenne\_isDirectionalDegResistant} \\
+Theorem~\ref{thm:intro-prime} (prime-$n$ $O(n^{3/4})$) & O & \texttt{prime\_n\_single\_monomial\_three\_halves\_minus\_n\_three\_fourths} \\
+Theorem~\ref{thm:intro-const} (const.\ deg., all $n$) & O & \texttt{const\_degree\_single\_monomial\_approaches\_three\_halves} \\
+\bottomrule
+\end{tabular}
+\caption{Correspondence between paper results and verified Lean 4 declarations. Column ``Ns.'' gives the namespace: Q = \texttt{QuarticTraceMC} (\texttt{QuarticTraceLowerBound.lean}) and O = \texttt{GeneralDegreeTraceOre} (\texttt{GeneralDegreeOreLowerBound.lean}).}
+\label{tab:lean-map}
+\end{table}
+
+\subsection{Open Problems}
+
+We highlight three open problems raised by our results.
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+    \item \textbf{Optimal constant degree for $(\frac{3}{2} - \varepsilon)n$.} Theorem~\ref{thm:intro-const} achieves $\CM(f) \ge (\frac{3}{2} - \varepsilon)n - O_\varepsilon(1)$ with a single monomial of constant algebraic degree $d(\varepsilon) = O(1/\varepsilon^2)$. Can this dependence be improved to $d(\varepsilon) = O(1/\varepsilon)$, or even $O(\log(1/\varepsilon))$ for constant-degree polynomials?
+    \item \textbf{Tighter single-monomial disperser dimensions and composite $n$.} On prime $n$, Theorem~\ref{thm:intro-prime} gives $k_n = O(n^{3/4})$ for $\Tr_{\F_{2^n}/\F_2}(x^{2^{\lfloor\sqrt{n}\rfloor+1}-1})$. Can right-ideal Ore iteration be sharpened to reach $k_n = O(n^{2/3})$ or $O(n^{1/2})$, and can the primality condition on $n$ be replaced by an unconditional family at $O(n^{3/4})$ for all integers $n$ (for example by padding from primes using Bertrand's postulate or prime-gap bounds)?
+    \item \textbf{Unconditionally surpassing $\frac{3}{2}n$ at arbitrary depth.} Both \cite{BraulovCKLLMS26} and our arbitrary-depth bounds are capped at $\frac{3}{2}n$ because the $2$-point affine restriction spends $n - k$ gates to linearize and extracts $2$ bits per remaining gate. Theorem~\ref{thm:depth-D-sink} breaks past $\frac{3}{2}n$ when the circuit has depth $O(\log n)$ and many sink gates, using high directional degree resistance. Extending this mechanism to handle non-sink middle gates without depth restrictions remains the central open problem for multiplicative complexity.
+\end{enumerate}
+
+\bibliographystyle{alpha}
+\bibliography{references}
+
+\end{document}
