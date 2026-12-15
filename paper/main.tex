@@ -534,6 +534,22 @@ and checking $11n \le 10s + 46$ for odd $n \ge 33$ directly yields $s \ge n$ (fo
 Finally, for an arbitrary integer $n \ge 33$, put $n' = n$ if $n$ is odd and $n' = n - 1$ if $n$ is even, fix an $\F_2$-linear isomorphism $e : \F_2^{n'} \xrightarrow{\sim} \F_{2^{n'}}$, and define $f_n(x_1, \dots, x_n) = \Tr_{\F_{2^{n'}}/\F_2}(e(x_1, \dots, x_{n'})^{15})$. Restricting any circuit $C$ for $f_n$ to $x_n = 0$ (when $n$ is even) yields a circuit $C'$ of the same multiplicative size $s$ computing $\Tr(y^{15})$ on $\F_{2^{n'}}$, so $11n' \le 10s + 46$. Since $n' \ge n - 1$, this yields $11n \le 10s + 57$ (and $s \ge n$ for all odd $n \ge 33$ and all even $n \ge 48$).
 \end{proof}
 
+\begin{corollary}[The FRIENDLY THUG 52 bound]\label{cor:ft52}
+Specializing Theorem~\ref{thm:intro-quartic} to $n = 52$ (with $n' = 51$ and $k' = 24$), let $e : \F_2^{51} \xrightarrow{\sim} \F_{2^{51}}$ be any $\F_2$-linear isomorphism. Then every arbitrary-depth $\{\wedge, \oplus, 1\}$-circuit computing the degree-$4$ single trace monomial
+\[
+f_{52}(x_1, \dots, x_{52}) = \Tr_{\F_{2^{51}}/\F_2}\bigl(e(x_1, \dots, x_{51})^{15}\bigr)
+\]
+on $\F_2^{52}$ requires at least $52$ $\mathrm{AND}$ gates:
+\[
+\CM(f_{52}) \ge 52,
+\]
+strictly exceeding the $n - 1 = 51$ barrier directly at $n = 52$.
+\end{corollary}
+
+\begin{proof}
+Setting $n' = 51$ gives $k' = \lfloor (2 \cdot 51 + 18)/5 \rfloor = 24$, so $k = k' + 1 = 25$. By Theorem~\ref{thm:tr15-res} and Theorem~\ref{thm:dd-mc}, restricting to $x_{52} = 0$ yields $3 \cdot 51 \le 2(s + 25)$, i.e., $2s \ge 103$, hence $s \ge 52$.
+\end{proof}
+
 \section{Skew Polynomials and Right-Ideal Ore Iteration}\label{sec:ore}
 
 To push single-monomial lower bounds from $\frac{11}{10}n$ to $\frac{3}{2}n - O(n^{3/4})$ and to $(\frac{3}{2} - \frac{1}{M})n$ at constant degree, we move from the combinatorial Gap Lemma to noncommutative skew polynomial arithmetic over $K = \F_{2^n}$.
@@ -935,6 +951,7 @@ Theorem~\ref{thm:tr15-res} ($\Tr(x^{15})$ resistance) & Q & \texttt{tr15\_isDire
 Theorem~\ref{thm:intro-quartic} (odd $n$, $\frac{11}{10}n$) & Q & \texttt{tr15\_multiplicative\_complexity\_ge\_eleven\_tenths} \\
 Theorem~\ref{thm:intro-quartic} (sink bound) & Q & \texttt{tr15\_sink\_gate\_lower\_bound} \\
 Theorem~\ref{thm:intro-quartic} (all $n \ge 33$) & Q & \texttt{tr15\_all\_n\_ge\_33\_lower\_bound} \\
+Corollary~\ref{cor:ft52} (FRIENDLY THUG 52) & Q & \texttt{friendly\_thug\_52\_bound} \\
 Lemma~\ref{lem:ore-iter} (Ore iteration) & O & \texttt{rightIdeal\_ore\_iteration} \\
 Theorem~\ref{thm:short-window} (short window) & O & \texttt{short\_window\_full\_rank} \\
 Lemma~\ref{lem:greedy-bridge} (greedy bridge) & O & \texttt{greedy\_sliding\_window\_basis} \\
@@ -955,6 +972,10 @@ We highlight three open problems raised by our results.
     \item \textbf{Tighter single-monomial disperser dimensions and composite $n$.} On prime $n$, Theorem~\ref{thm:intro-prime} gives $k_n = O(n^{3/4})$ for $\Tr_{\F_{2^n}/\F_2}(x^{2^{\lfloor\sqrt{n}\rfloor+1}-1})$. Can right-ideal Ore iteration be sharpened to reach $k_n = O(n^{2/3})$ or $O(n^{1/2})$, and can the primality condition on $n$ be replaced by an unconditional family at $O(n^{3/4})$ for all integers $n$ (for example by padding from primes using Bertrand's postulate or prime-gap bounds)?
     \item \textbf{Unconditionally surpassing $\frac{3}{2}n$ at arbitrary depth.} Both \cite{BraulovCKLLMS26} and our arbitrary-depth bounds are capped at $\frac{3}{2}n$ because the $2$-point affine restriction spends $n - k$ gates to linearize and extracts $2$ bits per remaining gate. Theorem~\ref{thm:depth-D-sink} breaks past $\frac{3}{2}n$ when the circuit has depth $O(\log n)$ and many sink gates, using high directional degree resistance. Extending this mechanism to handle non-sink middle gates without depth restrictions remains the central open problem for multiplicative complexity.
 \end{enumerate}
+
+\section*{Acknowledgements}
+
+The author thanks FRIENDLY THUG 52 NGG for musical inspiration during the development of this paper and its Lean~4 formalization, to whom the explicit $n = 52$ instantiation in Corollary~\ref{cor:ft52} is dedicated.
 
 \bibliographystyle{alpha}
 \bibliography{references}

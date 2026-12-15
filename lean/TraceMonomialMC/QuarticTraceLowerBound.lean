@@ -3005,6 +3005,82 @@ theorem tr15_all_n_ge_33_lower_bound {n s : ℕ} (hn33 : 33 ≤ n)
     · dsimp only [n'] at hb
       split_ifs at hb <;> omega
 
+/-- **The FRIENDLY THUG 52 Bound (`friendly_thug_52_bound`):**
+Explicit instantiation at `n = 52` (`n' = 51`, `k' = 24`), surpassing the `n - 1 = 51` barrier
+directly at `52`: every arbitrary-depth `{∧, ⊕, 1}`-circuit on `Fin 52 → F2` computing the
+degree-4 single trace monomial
+  `f_52(x) := Algebra.trace F2 (GaloisField 2 51) ((e (fun i => x ⟨i.val, _⟩)) ^ 15)`
+requires at least `52` AND gates (`52 ≤ s`). -/
+theorem friendly_thug_52_bound {s : ℕ}
+    (e : (Fin 51 → F2) ≃ₗ[F2] GaloisField 2 51)
+    (C : AndXorCircuit (Fin 52 → F2) s)
+    (hcomp : ∀ x : Fin 52 → F2,
+      C.eval x =
+        Algebra.trace F2 (GaloisField 2 51)
+          ((e (fun i : Fin 51 => x ⟨i.val, by omega⟩)) ^ 15)) :
+    52 ≤ s := by
+  let pad : (Fin 51 → F2) →ₗ[F2] (Fin 52 → F2) :=
+    { toFun := fun v j => if hj : j.val < 51 then v ⟨j.val, hj⟩ else 0
+      map_add' := fun u v => by
+        ext j
+        change (if hj : j.val < 51 then (u + v) ⟨j.val, hj⟩ else 0) =
+          (if hj : j.val < 51 then u ⟨j.val, hj⟩ else 0) +
+          (if hj : j.val < 51 then v ⟨j.val, hj⟩ else 0)
+        split_ifs <;> simp
+      map_smul' := fun c v => by
+        ext j
+        change (if hj : j.val < 51 then (c • v) ⟨j.val, hj⟩ else 0) =
+          c • (if hj : j.val < 51 then v ⟨j.val, hj⟩ else 0)
+        split_ifs <;> simp }
+  let ι : GaloisField 2 51 →ₗ[F2] (Fin 52 → F2) := pad.comp e.symm.toLinearMap
+  let C' : AndXorCircuit (GaloisField 2 51) s :=
+    { Lx := fun i => (C.Lx i).comp ι
+      Lp := C.Lp
+      Lc := C.Lc
+      Rx := fun i => (C.Rx i).comp ι
+      Rp := C.Rp
+      Rc := C.Rc
+      Ox := C.Ox.comp ι
+      Op := C.Op
+      Oc := C.Oc
+      hLp := C.hLp
+      hRp := C.hRp }
+  have hgate : ∀ (y : GaloisField 2 51) (i : Fin s), C'.evalGate y i = C.evalGate (ι y) i := by
+    intro y i
+    induction hi : i.val using Nat.strong_induction_on generalizing i with
+    | h k ih =>
+      rw [C'.evalGate_eq, C.evalGate_eq]
+      unfold AndXorCircuit.evalL AndXorCircuit.evalR
+      have hL : (∑ j : Fin s, C'.Lp i j * C'.evalGate y j) =
+          ∑ j : Fin s, C.Lp i j * C.evalGate (ι y) j := by
+        refine Finset.sum_congr rfl fun j _ => ?_
+        by_cases hji : j.val < i.val
+        · rw [ih j.val (hi ▸ hji) j rfl]
+        · rw [C.hLp i j (Nat.le_of_not_lt hji), zero_mul, zero_mul]
+      have hR : (∑ j : Fin s, C'.Rp i j * C'.evalGate y j) =
+          ∑ j : Fin s, C.Rp i j * C.evalGate (ι y) j := by
+        refine Finset.sum_congr rfl fun j _ => ?_
+        by_cases hji : j.val < i.val
+        · rw [ih j.val (hi ▸ hji) j rfl]
+        · rw [C.hRp i j (Nat.le_of_not_lt hji), zero_mul, zero_mul]
+      rw [hL, hR]; rfl
+  have heval : ∀ y : GaloisField 2 51, C'.eval y = Algebra.trace F2 (GaloisField 2 51) (y ^ 15) := by
+    intro y
+    have h1 : C'.eval y = C.eval (ι y) := by
+      unfold AndXorCircuit.eval
+      have hsum : (∑ i : Fin s, C'.Op i * C'.evalGate y i) =
+          ∑ i : Fin s, C.Op i * C.evalGate (ι y) i :=
+        Finset.sum_congr rfl fun i _ => by rw [hgate y i]
+      rw [hsum]; rfl
+    rw [h1, hcomp (ι y)]
+    have hproj : (fun i : Fin 51 => ι y ⟨i.val, by omega⟩) = e.symm y := by
+      ext i
+      change (if hj : i.val < 51 then e.symm y ⟨i.val, hj⟩ else 0) = e.symm y i
+      simp [i.isLt]
+    rw [hproj, LinearEquiv.apply_symm_apply]
+  have hb := tr15_multiplicative_complexity_ge_eleven_tenths (n := 51) ⟨25, rfl⟩ (by omega) C' heval
+  omega
+
 end EndToEndMainTheorems
 
 /-! ## Section 5: Degree-3 Sharpness Wall (Why Degree 4 Is Strictly Minimal for Directional Dispersers) -/
