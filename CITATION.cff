@@ -7,8 +7,8 @@ authors:
     family-names: Varlamov
     email: arceniyvarlamov@gmail.com
     affiliation: Central University
-version: 1.0.0
-doi: 10.5281/zenodo.25254660
+version: 1.0.1
+doi: 10.5281/zenodo.25255527
 date-released: 2026-12-15
 license: MIT
 repository-code: "https://github.com/ArseniyVarlamov/trace-monomial-multiplicative-complexity"
