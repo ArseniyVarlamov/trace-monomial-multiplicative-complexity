@@ -32,5 +32,6 @@ We prove four main results, all formally verified in Lean 4 with zero axioms bey
 
 ## Notes for ECCC form
 
-- Mention the public GitHub repository URL and Zenodo DOI in the comments field once the GitHub release is published.
+- Repository: https://github.com/ArseniyVarlamov/trace-monomial-multiplicative-complexity
+- Zenodo DOI: https://doi.org/10.5281/zenodo.25254660
 - No endorsement is required on ECCC.
