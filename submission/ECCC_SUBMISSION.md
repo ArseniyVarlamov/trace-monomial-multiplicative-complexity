@@ -18,7 +18,7 @@ multiplicative complexity, Boolean circuits, directional affine dispersers, skew
 
 ## Abstract (ECCC LaTeX-compatible text)
 
-The multiplicative complexity $C_\wedge(f)$ of a Boolean function $f : \mathbb{F}_2^n \to \mathbb{F}_2$ is the minimum number of binary AND gates in a circuit over the basis $\{\wedge, \oplus, 1\}$ computing $f$. Following the December 2026 breakthrough of Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin, and Smal (arXiv:2612.22834), which proved $C_\wedge(f_n) \ge \frac{3}{2}n - O(\log n)$ using directional affine dispersers of algebraic degree $\Omega(n / \log n)$, we investigate the multiplicative complexity of single trace monomials $\operatorname{Tr}_{\mathbb{F}_{2^n}/\mathbb{F}_2}(x^{2^d - 1})$.
+The multiplicative complexity $C_\wedge(f)$ of a Boolean function $f : \mathbb{F}_2^n \to \mathbb{F}_2$ is the minimum number of binary AND gates in a circuit over the basis $\{\wedge, \oplus, 1\}$ computing $f$. Following the December 2026 preprint of Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin, and Smal (arXiv:2612.22834), which proved $C_\wedge(f_n) \ge \frac{3}{2}n - O(\log n)$ via external directional affine dispersers of algebraic degree $\Omega(n / \log n)$ without formal verification, we give the first completely self-contained, zero-black-box, and machine-checked (Lean 4) proof of explicit single-output multiplicative complexity lower bounds surpassing $n - 1$, using single trace monomials $\operatorname{Tr}_{\mathbb{F}_{2^n}/\mathbb{F}_2}(x^{2^d - 1})$.
 
 We prove four main results, all formally verified in Lean 4 with zero axioms beyond the standard foundations:
 

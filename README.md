@@ -1,6 +1,6 @@
 # Multiplicative Complexity Lower Bounds for Single Trace Monomials via Right-Ideal Ore Iteration
 
-This repository contains the full preprint (`paper/main.pdf`, source in `paper/main.tex`) and a complete, self-contained Lean 4 formalization (`lean/TraceMonomialMC/`) proving unconditional single-output multiplicative complexity lower bounds for explicit single trace monomials $\operatorname{Tr}_{\mathbb{F}_{2^n}/\mathbb{F}_2}(x^{2^d - 1})$.
+This repository contains the full preprint (`paper/main.pdf`, source in `paper/main.tex`) and the first completely self-contained, zero-black-box, machine-checked Lean 4 formalization (`lean/TraceMonomialMC/`) proving unconditional single-output multiplicative complexity lower bounds surpassing $n - 1$ via explicit single trace monomials $\operatorname{Tr}_{\mathbb{F}_{2^n}/\mathbb{F}_2}(x^{2^d - 1})$.
 
 Author: Arseniy Varlamov (Central University, `arceniyvarlamov@gmail.com`)
 
