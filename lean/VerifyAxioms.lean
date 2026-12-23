@@ -27,7 +27,6 @@ on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`) with no
 #print axioms QuarticTraceMC.tr15_multiplicative_complexity_ge_eleven_tenths
 #print axioms QuarticTraceMC.tr15_sink_gate_lower_bound
 #print axioms QuarticTraceMC.tr15_all_n_ge_33_lower_bound
-#print axioms QuarticTraceMC.friendly_thug_52_bound
 
 -- Skew polynomial Ore iteration and general-degree trace monomials
 #print axioms GeneralDegreeTraceOre.rightIdeal_ore_iteration

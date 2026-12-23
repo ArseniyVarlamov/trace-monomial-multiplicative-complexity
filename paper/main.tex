@@ -1,13 +1,27 @@
-\documentclass[11pt]{article}
+\documentclass[10pt]{article}
 
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage{mathtools}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{newtxtext,newtxmath}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{enumitem}
 \usepackage{microtype}
+\usepackage[compact]{titlesec}
 \usepackage[hidelinks]{hyperref}
+
+\allowdisplaybreaks
+\linespread{0.97}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\makeatletter
+\g@addto@macro\normalsize{%
+  \setlength\abovedisplayskip{3.5pt plus 1.5pt minus 1pt}%
+  \setlength\belowdisplayskip{3.5pt plus 1.5pt minus 1pt}%
+  \setlength\abovedisplayshortskip{2pt plus 1pt}%
+  \setlength\belowdisplayshortskip{2pt plus 1pt}%
+}
+\def\thm@space@setup{\thm@preskip=4pt plus 1pt minus 1pt\thm@postskip=4pt plus 1pt minus 1pt}
+\makeatother
 
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
@@ -43,15 +57,9 @@ Central University\\
 \maketitle
 
 \begin{abstract}
-The multiplicative complexity $\CM(f)$ of a Boolean function $f : \F_2^n \to \F_2$ is the minimum number of binary $\mathrm{AND}$ gates in a circuit over the basis $\{\wedge, \oplus, 1\}$ computing $f$. For nearly four decades after the degree bound $\CM(f) \ge \deg(f) - 1$ of Schnorr, no explicit single-output Boolean function was known to require more than $n - 1$ $\mathrm{AND}$ gates. In December 2026, Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin, and Smal proved $\CM(f_n) \ge \frac{3}{2}n - O(\log n)$ by reducing arbitrary-depth circuits to directional affine dispersers and instantiating the framework with the polynomial-time dispersers of Li and Zhong, which have algebraic degree $\Omega(n / \log n)$.
+The multiplicative complexity $\CM(f)$ of a Boolean function $f : \F_2^n \to \F_2$ is the minimum number of binary $\mathrm{AND}$ gates in an $\{\wedge, \oplus, 1\}$-circuit computing $f$. Recently, Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin, and Smal (2026) broke the long-standing $n - 1$ lower bound by showing that every $k$-directional affine disperser satisfies $\CM(f) \ge \frac{3}{2}n - k$, obtaining $\CM(f_n) \ge \frac{3}{2}n - O(\log n)$ via the polynomial-time dispersers of Li and Zhong (CCC 2024), which have algebraic degree $\Omega(n / \log n)$.
 
-In this paper, we give the first completely self-contained and machine-checked (Lean~4) proof of explicit single-output multiplicative complexity lower bounds surpassing $n - 1$, avoiding external extractor black boxes altogether by analyzing single trace monomials $\Tr_{\F_{2^n}/\F_2}(x^{2^d - 1})$. We establish four main results, all formally verified in Lean~4 with zero axioms beyond the standard foundations.
-\begin{enumerate}[label=(\arabic*),leftmargin=2em]
-    \item \textbf{Degree-$3$ sharpness and minimal constant degree $4$.} No Boolean function of algebraic degree at most $3$ is a $k$-directional affine disperser for any $k \le \lfloor (n+1)/2 \rfloor$, which caps the directional-disperser lower bound at $n - 1$ on all cubics. Matching this barrier, we prove unconditionally that the single degree-$4$ monomial $\Tr_{\F_{2^n}/\F_2}(x^{15})$ is $(\lfloor (2n+18)/5 \rfloor + 1)$-directional affine-resistant for every odd $n \ge 33$, yielding $\CM(\Tr(x^{15})) \ge \frac{11}{10}n - 4.6$ (and $\CM \ge n$ for all odd $n \ge 33$, extended by one-bit padding to all integers $n \ge 33$).
-    \item \textbf{Right-ideal Ore iteration and an $O(n^{3/4})$ single-monomial disperser.} Using noncommutative skew polynomial arithmetic in the Frobenius ring $\F_{2^n}[\tau]$, Dirichlet pigeonhole on $\Z/n\Z$, a greedy sliding-window basis selection, and the characteristic-$2$ identity $\perm = \det$, we prove a general directional degree-resistance theorem for $\Tr_{\F_{2^n}/\F_2}(x^{2^{r+1}-1})$. For every prime $n \ge 1024$ and $r = \lfloor \sqrt{n} \rfloor$, this yields a single trace monomial with disperser dimension $k_n \le 2\sqrt{2}\,n^{3/4} + O(\sqrt{n})$ (improving on Ben-Sasson and Kopparty's $O(n^{4/5})$ subspace-polynomial bound without external extractors) and arbitrary-depth lower bound $\CM(f_n) \ge \frac{3}{2}n - 2\sqrt{2}\,n^{3/4} - O(\sqrt{n})$.
-    \item \textbf{Constant-degree single monomials approaching $\frac{3}{2}n$ for all integers $n$.} For every integer $M \ge 1$ and explicit constant algebraic degree $d(M) = 4M^2 + 10M + 11$, padding from $n' \equiv 1 \pmod{(2M+2)!}$ gives a single trace monomial family for every integer $n \ge C_0(M)$ satisfying $\CM(f_{n,M}) \ge (\frac{3}{2} - \frac{1}{M})n - C_0(M)$.
-    \item \textbf{Sink-gate lower bounds surpassing $\frac{3}{2}n$.} For circuits whose top $q$ $\mathrm{AND}$ gates do not feed into other $\mathrm{AND}$ gates, directional affine resistance yields $\CM \ge \frac{4}{3}n + q - k$ at arbitrary depth, while $(k, 2^{D-1})$-directional degree resistance yields the zero-penalty bound $\CM \ge \frac{3}{2}n + q - k$ for multiplicative depth at most $D$. On prime $n \ge 1024$, our single monomial strictly surpasses $\frac{3}{2}n$ whenever $q > k_n$ up to depth $D \approx \frac{1}{2}\log_2 n$.
-\end{enumerate}
+We study explicit single trace monomials $\Tr_{\F_{2^n}/\F_2}(x^{2^d - 1})$ in this framework and prove five results. First, we establish a degree-$3$ sharpness barrier: no Boolean function of algebraic degree at most $3$ is a $k$-directional affine disperser for any $k \le \lfloor (n+1)/2 \rfloor$, capping the directional-disperser lower bound at $n - 1$ on all cubic functions. Second, matching this minimum degree, we prove that the single degree-$4$ monomial $\Tr_{\F_{2^n}/\F_2}(x^{15})$ is $(\lfloor (2n+18)/5 \rfloor + 1)$-directional affine-resistant for every odd $n \ge 33$, yielding $\CM(\Tr(x^{15})) \ge \frac{11}{10}n - 4.6$ (and $\CM \ge n$ for all odd $n \ge 33$, extended by one-bit padding to all integers $n \ge 33$). Third, introducing right-ideal Ore iteration in the Frobenius skew polynomial ring $\F_{2^n}[\tau]$ together with Dirichlet pigeonhole, greedy sliding-window basis selection, and the characteristic-$2$ identity $\perm = \det$, we prove directional degree resistance for $\Tr_{\F_{2^n}/\F_2}(x^{2^{r+1}-1})$. For every prime $n \ge 1024$ and $r = \lfloor \sqrt{n} \rfloor$, this yields a single trace monomial with disperser dimension $k_n \le 2\sqrt{2}\,n^{3/4} + O(\sqrt{n})$ (improving on Ben-Sasson and Kopparty's $O(n^{4/5})$ subspace-polynomial bound) and arbitrary-depth lower bound $\CM(f_n) \ge \frac{3}{2}n - 2\sqrt{2}\,n^{3/4} - O(\sqrt{n})$. Fourth, for every integer $M \ge 1$ and constant algebraic degree $d(M) = 4M^2 + 10M + 11$, padding from $n' \equiv 1 \pmod{(2M+2)!}$ yields a single trace monomial family for every integer $n \ge C_0(M)$ satisfying $\CM(f_{n,M}) \ge (\frac{3}{2} - \frac{1}{M})n - C_0(M)$. Finally, for circuits whose top $q$ $\mathrm{AND}$ gates are sink gates, directional affine resistance gives $\CM \ge \frac{4}{3}n + q - k$ at arbitrary depth, while $(k, 2^{D-1})$-directional degree resistance gives the zero-penalty bound $\CM \ge \frac{3}{2}n + q - k$ at multiplicative depth at most $D$, strictly surpassing $\frac{3}{2}n$ whenever $q > k$ (up to depth $D \approx \frac{1}{2}\log_2 n$ on prime $n$). All theorems in this paper are formally machine-checked in Lean~4 using only the standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
 \end{abstract}
 
 \section{Introduction}
@@ -68,17 +76,17 @@ In December 2026, Braulov, Chukhin, Kulikov, Levitskii, Levtsov, Mihajlin, and S
 \begin{equation}\label{eq:3n2-bound}
 \CM(f) \ge \frac{3}{2}n - k.
 \end{equation}
-Instantiating \eqref{eq:3n2-bound} with Li and Zhong's $O(\log n)$-dimensional directional affine disperser yields $\CM(f_n) \ge \frac{3}{2}n - O(\log n)$ for a polynomial-time computable function family. That construction relies on multi-stage extractor machinery invoked as a black box, produces functions of algebraic degree $\Omega(n / \log n)$, and has not been formally verified.
+Instantiating \eqref{eq:3n2-bound} with Li and Zhong's $O(\log n)$-dimensional directional affine disperser yields $\CM(f_n) \ge \frac{3}{2}n - O(\log n)$ for a polynomial-time computable function family. That instantiation combines multi-stage extractor constructions and produces functions of algebraic degree $\Omega(n / \log n)$.
 
 \subsection{Motivation and Main Results}
 
-This paper asks two natural questions motivated by \cite{BraulovCKLLMS26}. First, how small can the algebraic degree and syntactic description of an explicit function be while still surpassing $n - 1$, or even approaching $\frac{3}{2}n$ arbitrarily closely, with a completely self-contained and machine-checked proof? Second, can stronger algebraic properties of directional derivatives, beyond mere nonconstancy, push circuit lower bounds past the $\frac{3}{2}n$ ceiling of \eqref{eq:3n2-bound}?
+This paper addresses two natural questions raised by \cite{BraulovCKLLMS26}. First, how small can the algebraic degree and syntactic description of an explicit function be while still surpassing $n - 1$, or even approaching $\frac{3}{2}n$ arbitrarily closely, using an elementary algebraic construction without multi-stage extractors? Second, can stronger algebraic properties of directional derivatives, beyond mere nonconstancy, push circuit lower bounds past the $\frac{3}{2}n$ ceiling of \eqref{eq:3n2-bound}?
 
 We answer both questions using a single elementary family of functions: trace monomials of the form
 \[
 f_{n,d}(x) = \Tr_{\F_{2^n}/\F_2}\bigl(x^{2^d - 1}\bigr) = \sum_{i=0}^{n-1} \bigl(x^{2^d - 1}\bigr)^{2^i},
 \]
-whose algebraic degree over $\F_2$ is at most $d$ (and equals $d$ for $d \le n$). Together, these results yield the first self-contained, zero-black-box, machine-checked Lean~4 proofs of explicit single-output multiplicative complexity lower bounds surpassing $n - 1$, along with four mathematical contributions not obtained by \cite{BraulovCKLLMS26}. We establish five main theorems.
+whose algebraic degree over $\F_2$ is at most $d$ (and equals $d$ for $d \le n$). We establish five main theorems, all formally verified in Lean~4.
 
 \begin{theorem}[Degree-$3$ sharpness wall, Section~\ref{sec:deg3-wall}]\label{thm:intro-deg3}
 Let $f : \F_2^n \to \F_2$ ($n \ge 1$) have algebraic degree at most $3$. Then for every nonzero $h \in \F_2^n$, there exists an affine subspace $a + W \subseteq \F_2^n$ with $h \in W$ and $\dim W \ge \lfloor (n+1)/2 \rfloor$ on which $D_h f(x) = f(x+h) + f(x)$ is constant. In particular, $f$ is not a $k$-directional affine disperser for any $k \le \lfloor (n+1)/2 \rfloor$, and \eqref{eq:3n2-bound} can never prove $\CM(f) \ge n$ for any degree-$\le 3$ function.
@@ -170,7 +178,7 @@ To guarantee linear independence inside every short contiguous window of length 
 
 \subsection{Formal Verification in Lean 4}
 
-Every theorem and lemma in Sections~\ref{sec:circuits} through~\ref{sec:general} has been formally proved in Lean~4.33.1 with Mathlib \cite{MouraUllrich21} in a self-contained two-module library (\texttt{TraceMonomialMC}, 7,905 lines of code, zero \texttt{sorry}, zero warnings). An automated axiom check confirms that all main theorems depend only on Lean's three standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Table~\ref{tab:lean-map} in Section~\ref{sec:lean} maps each mathematical result in this paper to its exact Lean declaration.
+Every theorem and lemma in Sections~\ref{sec:circuits} through~\ref{sec:general} has been formally proved in Lean~4.33.1 with Mathlib \cite{MouraUllrich21} in a self-contained two-module library (\texttt{TraceMonomialMC}, 7,868 lines of code, zero \texttt{sorry}, zero warnings). An automated axiom check confirms that all 19 main theorems depend only on Lean's three standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Table~\ref{tab:lean-map} in Section~\ref{sec:lean} maps each mathematical result in this paper to its exact Lean declaration.
 
 \section{Preliminaries and Circuit Lower-Bound Machinery}\label{sec:circuits}
 
@@ -532,22 +540,6 @@ and checking $11n \le 10s + 46$ for odd $n \ge 33$ directly yields $s \ge n$ (fo
 4n \le 3(s - q + k' + 1) \implies 20n \le 15(s - q) + 6n + 69 \implies 14n + 15q \le 15s + 69.
 \]
 Finally, for an arbitrary integer $n \ge 33$, put $n' = n$ if $n$ is odd and $n' = n - 1$ if $n$ is even, fix an $\F_2$-linear isomorphism $e : \F_2^{n'} \xrightarrow{\sim} \F_{2^{n'}}$, and define $f_n(x_1, \dots, x_n) = \Tr_{\F_{2^{n'}}/\F_2}(e(x_1, \dots, x_{n'})^{15})$. Restricting any circuit $C$ for $f_n$ to $x_n = 0$ (when $n$ is even) yields a circuit $C'$ of the same multiplicative size $s$ computing $\Tr(y^{15})$ on $\F_{2^{n'}}$, so $11n' \le 10s + 46$. Since $n' \ge n - 1$, this yields $11n \le 10s + 57$ (and $s \ge n$ for all odd $n \ge 33$ and all even $n \ge 48$).
-\end{proof}
-
-\begin{corollary}[The FRIENDLY THUG 52 bound]\label{cor:ft52}
-Specializing Theorem~\ref{thm:intro-quartic} to $n = 52$ (with $n' = 51$ and $k' = 24$), let $e : \F_2^{51} \xrightarrow{\sim} \F_{2^{51}}$ be any $\F_2$-linear isomorphism. Then every arbitrary-depth $\{\wedge, \oplus, 1\}$-circuit computing the degree-$4$ single trace monomial
-\[
-f_{52}(x_1, \dots, x_{52}) = \Tr_{\F_{2^{51}}/\F_2}\bigl(e(x_1, \dots, x_{51})^{15}\bigr)
-\]
-on $\F_2^{52}$ requires at least $52$ $\mathrm{AND}$ gates:
-\[
-\CM(f_{52}) \ge 52,
-\]
-strictly exceeding the $n - 1 = 51$ barrier directly at $n = 52$.
-\end{corollary}
-
-\begin{proof}
-Setting $n' = 51$ gives $k' = \lfloor (2 \cdot 51 + 18)/5 \rfloor = 24$, so $k = k' + 1 = 25$. By Theorem~\ref{thm:tr15-res} and Theorem~\ref{thm:dd-mc}, restricting to $x_{52} = 0$ yields $3 \cdot 51 \le 2(s + 25)$, i.e., $2s \ge 103$, hence $s \ge 52$.
 \end{proof}
 
 \section{Skew Polynomials and Right-Ideal Ore Iteration}\label{sec:ore}
@@ -951,7 +943,6 @@ Theorem~\ref{thm:tr15-res} ($\Tr(x^{15})$ resistance) & Q & \texttt{tr15\_isDire
 Theorem~\ref{thm:intro-quartic} (odd $n$, $\frac{11}{10}n$) & Q & \texttt{tr15\_multiplicative\_complexity\_ge\_eleven\_tenths} \\
 Theorem~\ref{thm:intro-quartic} (sink bound) & Q & \texttt{tr15\_sink\_gate\_lower\_bound} \\
 Theorem~\ref{thm:intro-quartic} (all $n \ge 33$) & Q & \texttt{tr15\_all\_n\_ge\_33\_lower\_bound} \\
-Corollary~\ref{cor:ft52} (FRIENDLY THUG 52) & Q & \texttt{friendly\_thug\_52\_bound} \\
 Lemma~\ref{lem:ore-iter} (Ore iteration) & O & \texttt{rightIdeal\_ore\_iteration} \\
 Theorem~\ref{thm:short-window} (short window) & O & \texttt{short\_window\_full\_rank} \\
 Lemma~\ref{lem:greedy-bridge} (greedy bridge) & O & \texttt{greedy\_sliding\_window\_basis} \\
@@ -960,7 +951,7 @@ Theorem~\ref{thm:intro-prime} (prime-$n$ $O(n^{3/4})$) & O & \texttt{prime\_n\_s
 Theorem~\ref{thm:intro-const} (const.\ deg., all $n$) & O & \texttt{const\_degree\_single\_monomial\_approaches\_three\_halves} \\
 \bottomrule
 \end{tabular}
-\caption{Correspondence between paper results and verified Lean 4 declarations. Column ``Ns.'' gives the namespace: Q = \texttt{QuarticTraceMC} (\texttt{QuarticTraceLowerBound.lean}) and O = \texttt{GeneralDegreeTraceOre} (\texttt{GeneralDegreeOreLowerBound.lean}).}
+\caption{Correspondence between paper results and verified Lean~4 declarations in \texttt{VerifyAxioms.lean}. Column Ns.\ indicates namespace \texttt{QuarticTraceMC} (Q) or \texttt{GeneralDegreeTraceOre} (O).}
 \label{tab:lean-map}
 \end{table}
 
@@ -972,10 +963,6 @@ We highlight three open problems raised by our results.
     \item \textbf{Tighter single-monomial disperser dimensions and composite $n$.} On prime $n$, Theorem~\ref{thm:intro-prime} gives $k_n = O(n^{3/4})$ for $\Tr_{\F_{2^n}/\F_2}(x^{2^{\lfloor\sqrt{n}\rfloor+1}-1})$. Can right-ideal Ore iteration be sharpened to reach $k_n = O(n^{2/3})$ or $O(n^{1/2})$, and can the primality condition on $n$ be replaced by an unconditional family at $O(n^{3/4})$ for all integers $n$ (for example by padding from primes using Bertrand's postulate or prime-gap bounds)?
     \item \textbf{Unconditionally surpassing $\frac{3}{2}n$ at arbitrary depth.} Both \cite{BraulovCKLLMS26} and our arbitrary-depth bounds are capped at $\frac{3}{2}n$ because the $2$-point affine restriction spends $n - k$ gates to linearize and extracts $2$ bits per remaining gate. Theorem~\ref{thm:depth-D-sink} breaks past $\frac{3}{2}n$ when the circuit has depth $O(\log n)$ and many sink gates, using high directional degree resistance. Extending this mechanism to handle non-sink middle gates without depth restrictions remains the central open problem for multiplicative complexity.
 \end{enumerate}
-
-\section*{Acknowledgements}
-
-The author thanks FRIENDLY THUG 52 NGG for musical inspiration during the development of this paper and its Lean~4 formalization, to whom the explicit $n = 52$ instantiation in Corollary~\ref{cor:ft52} is dedicated.
 
 \bibliographystyle{alpha}
 \bibliography{references}

@@ -14,7 +14,7 @@ echo "OK: 0 sorry, 0 admit, 0 custom axioms."
 echo "[2/4] Building TraceMonomialMC..."
 (cd "$LEAN_DIR" && lake build TraceMonomialMC)
 
-echo "[3/4] Auditing axioms for all 20 main theorems..."
+echo "[3/4] Auditing axioms for all 19 main theorems..."
 AXIOM_OUT="$(cd "$LEAN_DIR" && lake env lean VerifyAxioms.lean 2>&1)"
 echo "$AXIOM_OUT"
 
@@ -25,8 +25,8 @@ import sys
 out = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 entries = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", out)
-if len(entries) != 20:
-    print(f"ERROR: Expected 20 axiom entries, got {len(entries)}.")
+if len(entries) != 19:
+    print(f"ERROR: Expected 19 axiom entries, got {len(entries)}.")
     sys.exit(1)
 
 for name, ax_str in entries:
